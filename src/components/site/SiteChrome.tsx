@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BrandLogo } from '@/components/site/BrandLogo';
+import { CompanyDetails } from '@/components/site/CompanyDetails';
 import { Link, NavLink } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { useRoles } from '@/hooks/useRoles';
@@ -70,6 +71,9 @@ export function SiteFooter() {
           <Link to="/privacy">Privacy notice</Link>
           <Link to="/auth">Client sign in</Link>
         </div>
+      </div>
+      <div className="max-w-6xl mx-auto px-5 pb-4 text-center">
+        <CompanyDetails onDark />
       </div>
       <div className="text-center font-mono-data text-[0.65rem] pb-6" style={{ color: 'hsl(var(--ct-sidebar-label))' }}>© {new Date().getFullYear()} Chemtraceit</div>
     </footer>

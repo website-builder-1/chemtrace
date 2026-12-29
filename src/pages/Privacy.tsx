@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { PageMeta } from '@/components/site/PageMeta';
 import { SiteHeader, SiteFooter } from '@/components/site/SiteChrome';
+import { CompanyDetails } from '@/components/site/CompanyDetails';
 import { TERMS_EFFECTIVE, TERMS_SECTIONS } from '@/content/terms';
 
 const privacySection = TERMS_SECTIONS.find((section) => section.heading === '9. Data protection and privacy');
@@ -18,6 +19,7 @@ export default function Privacy() {
         <div className="font-mono-data text-xs uppercase tracking-[0.2em]" style={{ color: 'hsl(var(--ct-teal))' }}>Your data</div>
         <h1 className="font-serif-display text-3xl sm:text-4xl mt-3" style={{ color: 'hsl(var(--ct-ink))' }}>Privacy notice</h1>
         <p className="font-mono-data text-xs mt-3" style={{ color: 'hsl(var(--ct-muted))' }}>Effective {TERMS_EFFECTIVE}</p>
+        <div className="mt-6"><CompanyDetails /></div>
         <div className="mt-10 space-y-9 font-body text-sm sm:text-base leading-relaxed" style={{ color: 'hsl(var(--ct-ink))' }}>
           <section>
             <h2 className="font-serif-display text-xl sm:text-2xl font-normal mb-3">App data and storage</h2>
