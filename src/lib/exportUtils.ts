@@ -1,4 +1,4 @@
-import type { PipelineResults, ReagentInfo, SynthesisRoute } from '@/types/chemtrace';
+import type { PipelineResults, ReagentInfo } from '@/types/chemtrace';
 import { convertFromGBP, fmt, reagentPriceGBP, formatReagentPrice, type Currency } from './currency';
 
 function downloadBlob(content: string, filename: string, mime: string) {
@@ -10,7 +10,7 @@ function downloadBlob(content: string, filename: string, mime: string) {
 }
 
 export function downloadRoutesCSV(results: PipelineResults, currency: Currency = 'GBP') {
-  const header = `Route ID,Name,Status,Score,Yield %,Cost/g (${currency}),Batch Estimate (${currency}),Steps,Supply Risk,Regulatory Risk\n`;
+  const header = `Route ID,Name,Status,Score,Yield %,Cost/g (${currency}),Batch Material Estimate (${currency}),Steps,Supply Risk,Regulatory Risk\n`;
   const rows = results.routes.map(r =>
     `${r.id},"${r.name}",${r.status},${r.score},${r.yieldPercent},${convertFromGBP(r.costPerGram, currency)},${convertFromGBP(r.batchEstimate, currency)},${r.steps.length},${r.supplyRisk},${r.regulatoryRisk}`
   ).join('\n');
@@ -55,7 +55,7 @@ STATUS: ${rec.status}
 ESTIMATED YIELD: ${rec.yieldPercent}%
 CURRENCY: ${currency} (indicative reference conversion)
 COST PER GRAM: ${fmt(rec.costPerGram, currency)}
-BATCH COST ESTIMATE: ${fmt(rec.batchEstimate, currency)}
+BATCH MATERIAL COST ESTIMATE (materials consumed, not whole supplier packs): ${fmt(rec.batchEstimate, currency)}
 
 SYNTHESIS STEPS:
 ${rec.steps.map(s => `  ${s.number}. ${s.description}`).join('\n')}
@@ -71,14 +71,4 @@ DECISION: ${rec.decisionReason}
   downloadBlob(brief, `chemtrace_cro_brief_${results.molecule.name.toLowerCase()}.txt`, 'text/plain');
 }
 
-export function generateInvoiceData(route: SynthesisRoute, batchMg: number, currency: Currency = 'GBP') {
-  const items = route.reagentProcurement.map(r => {
-    const basePrice = reagentPriceGBP(r);
-    const unitPrice = basePrice == null ? null : convertFromGBP(basePrice, currency);
-    const qty = Math.max(1, Math.ceil(batchMg / 500));
-    return { reagent: r.name, cas: r.cas, supplier: r.supplier, unitPrice, qty, total: unitPrice == null ? null : +(unitPrice * qty).toFixed(2) };
-  });
-  const subtotal = items.reduce((s, i) => s + (i.total ?? 0), 0);
-  const vat = +(subtotal * 0.20).toFixed(2);
-  return { items, currency, incomplete: items.some(i => i.unitPrice == null), subtotal: +subtotal.toFixed(2), vat, grandTotal: +(subtotal + vat).toFixed(2), invoiceNumber: `CT-${Date.now().toString(36).toUpperCase()}`, date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) };
-}
+export { generateInvoiceData } from './invoice';

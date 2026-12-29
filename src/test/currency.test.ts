@@ -20,11 +20,11 @@ describe('selected currency consistency', () => {
     expect(convertCurrency(117, 'EUR', 'USD')).toBe(127);
   });
   it('invoice line items and totals use selected currency once, with matching rounding', () => {
-    const usd = generateInvoiceData(route, 500, 'USD');
+    const usd = generateInvoiceData(route, 500, 'USD', 'UK');
     expect(usd.items[0].unitPrice).toBe(127);
     expect(usd.subtotal).toBe(127);
     expect(usd.grandTotal).toBe(152.4);
-    const gbp = generateInvoiceData(route, 500, 'GBP');
+    const gbp = generateInvoiceData(route, 500, 'GBP', 'UK');
     expect(gbp.items[0].unitPrice).toBe(100);
     expect(gbp.grandTotal).toBe(120);
   });

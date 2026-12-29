@@ -101,7 +101,7 @@ export default function TopRouteCard({ route, molecule, currency }: TopRouteCard
   const stats = [
     { label: 'EST. YIELD', value: `${route.yieldPercent}%` },
     { label: 'COST/GRAM', value: fmt(route.costPerGram, currency) },
-    { label: 'BATCH EST.', value: fmt(route.batchEstimate, currency) },
+    { label: 'BATCH MATERIALS EST.', value: fmt(route.batchEstimate, currency) },
     { label: 'SCORE', value: route.score.toFixed(2) },
     { label: 'STEPS', value: route.steps.length },
   ];

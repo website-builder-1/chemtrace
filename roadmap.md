@@ -1,5 +1,7 @@
 # Chemtraceit roadmap — Chemical Intelligence Engine
 
+- [x] CHE-43: invoice shows batch material cost and whole-pack purchase cost separately with the over-buy explanation; tax by production location with jurisdiction and basis (no VAT for USA); lines only from the selected route; 8 regression tests on 500 mg ibuprofen UK/GBP pass; checked signed-in for UK and USA, screen and PDF
+- [ ] Batch material cost is a per-gram cost model, not built from supplier prices and per-reagent quantities; routes carry no reagent amounts yet (user decision whether to add them)
 - [x] CHE-9: procurement tables read each reagent's own catalogue entry (no default supplier), honest price freshness labels, staff "Refresh prices" with per-material report; 8 rule tests pass, checked signed-in on ibuprofen and ethanol
 - [ ] Supplier prices are all still estimates: suppliers block or ignore automatic checks, and 7 catalogue links are broken (404). Needs staff-entered prices, direct product links, or a paid supplier price service (user decision)
 

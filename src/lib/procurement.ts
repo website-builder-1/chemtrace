@@ -56,9 +56,8 @@ function exactOffers(name: string, cat: CatalogProduct[], smiles?: string): Cata
   if (smiles) { const s = cat.filter(p => p.smiles === smiles); if (s.length) return s; }
   const n = normName(name);
   const byName = cat.filter(p => names(p).includes(n));
-  if (byName.length) return byName;
-  // Runs saved before structures were stored separately carry the structure in the name.
-  return cat.filter(p => p.smiles != null && p.smiles === name.trim());
+  // A name is never read as a structure: "CO" is carbon monoxide, not the structure of methanol.
+  return byName;
 }
 
 /** A listed name plus only grade words, e.g. "conc. H2SO4" or "glacial acetic acid". */
@@ -116,7 +115,7 @@ export function enrichReagents<T extends Row>(list: T[], cat: CatalogProduct[], 
           availability: 'No catalogue price', productUrl: supplierSearchUrl(part.name) });
         continue;
       }
-      const byStructure = o.smiles != null && (o.smiles === r.smiles || o.smiles === part.name.trim());
+      const byStructure = o.smiles != null && o.smiles === r.smiles;
       out.push({ ...r, name: byStructure ? o.material_key : part.name, cas: o.cas ?? '—', supplier: o.supplier, country: o.country || '—',
         price: o.price != null ? `${o.currency} ${o.price} / ${o.pack_size}` : `Quote on request (${o.pack_size})`,
         unitPrice: o.price ?? undefined, packSize: o.pack_size, priceCurrency: isCurrency(o.currency) ? o.currency : undefined,

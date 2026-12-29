@@ -16,3 +16,4 @@
 - Every page sets head tags via `PageMeta` (react-helmet-async); private routes get noindex in `App.tsx`, and new public routes must be added to `scripts/generate-sitemap.ts` — keeps search indexing limited to public pages.
 - All AI-generated text renders through `src/components/chemtrace/Markdown.tsx` (GFM tables + KaTeX maths) — never use raw ReactMarkdown, so LaTeX/table syntax never leaks to users.
 - Reagent-to-supplier matching and price freshness labels live only in `src/lib/procurement.ts` (pure, tested in `src/test/procurement.test.ts`); tables call `procurementRows` — one place decides what may be called live or "Not in catalogue".
+- Invoice lines, pack purchase totals and tax-by-production-location rules live only in `src/lib/invoice.ts` (pure, tested in `src/test/invoice.test.ts`); `InvoicePanel` only renders them — keeps batch cost, pack cost and tax from drifting apart.

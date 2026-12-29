@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { BrandLogo } from '@/components/site/BrandLogo';
 import jsPDF from 'jspdf';
 import type { PipelineResults } from '@/types/chemtrace';
-import { generateInvoiceData, downloadReagentsCSV } from '@/lib/exportUtils';
+import { downloadReagentsCSV } from '@/lib/exportUtils';
+import { generateInvoiceData, routeReagents, OVERBUY_NOTE } from '@/lib/invoice';
 import { formatCurrency, symbol, type Currency } from '@/lib/currency';
 import { useSupplierCatalog, procurementRows } from '@/lib/stepMaterials';
 import SectionLabel from './SectionLabel';
@@ -14,12 +15,10 @@ export default function InvoicePanel({ results, currency }: { results: PipelineR
   const recommended = results.routes.find(r => r.id === results.recommendedRouteId);
   const [showInvoice, setShowInvoice] = useState(false);
   if (!recommended) return null;
-  const rec = { ...recommended, reagentProcurement: procurementRows(recommended.reagentProcurement, catalog) };
-  const rawInvoice = generateInvoiceData(rec, results.batchSizeMg, currency);
-  // Drop placeholder rows like "none" that aren't real reagents.
-  const invoice = { ...rawInvoice, items: rawInvoice.items.filter(i => !/^(none|n\/a|-|–)?$/i.test(i.reagent.trim())) };
-  const pricedCount = invoice.items.filter(i => i.total != null).length;
-  const unpricedCount = invoice.items.length - pricedCount;
+  // Lines come only from the selected route's own materials, priced from the supplier catalogue.
+  const rec = { ...recommended, reagentProcurement: procurementRows(routeReagents(recommended), catalog) };
+  const invoice = generateInvoiceData(rec, results.batchSizeMg, currency, results.location);
+  const { pricedCount, unpricedCount, tax } = invoice;
   const sym = symbol(currency);
   const money = (amount: number | null) => amount == null ? 'Quote required' : formatCurrency(amount, currency, currency);
   // Never show £0.00 when items are unpriced: show "Quote required" or "£X + quotes".
@@ -31,8 +30,19 @@ export default function InvoicePanel({ results, currency }: { results: PipelineR
   const note = pricedCount === 0
     ? 'Pricing on request: none of these reagents are in our supplier catalogue yet. Request quotes from suppliers for a total.'
     : unpricedCount > 0
-      ? `Partial estimate: ${unpricedCount} of ${invoice.items.length} items need supplier quotes and are not included in the total.`
+      ? `Partial estimate: ${unpricedCount} of ${invoice.items.length} items need supplier quotes and are not included in the purchase total.`
       : null;
+  // Two different amounts, always shown and labelled separately.
+  const batchLine = `Batch requirement: ${invoice.batch.sizeMg} mg of ${results.molecule.name}`;
+  const batchCostLine = `Estimated material cost for this batch: ${money(invoice.batch.materialCost)} (cost model, ${money(invoice.batch.costPerGram)} per gram of product)`;
+  const purchaseLine = `Whole supplier packs, before tax: ${totalLabel(invoice.subtotal)}`;
+  const pct = tax.rate == null ? '' : `${+(tax.rate * 100).toFixed(1)}%`;
+  const taxLine = tax.rate == null
+    ? `${tax.name} (${tax.jurisdiction}): not applied`
+    : `${tax.name} ${pct} (${tax.jurisdiction}) on pack purchase: ${totalLabel(tax.amount)}`;
+  const taxBasis = `Tax basis: production in ${tax.jurisdiction}. ${tax.basis}`;
+  const totalLine = `${tax.rate == null ? 'PURCHASE TOTAL (excl. tax)' : 'PURCHASE TOTAL (incl. tax)'}: ${totalLabel(invoice.grandTotal)}`;
+  const packRule = `Pack count: ${invoice.items[0]?.qty ?? 1} of each material (one pack per 500 mg of product).`;
 
   // Identify critical-path reagent (longest lead time)
   const criticalReagent = rec.reagentProcurement.length > 0
@@ -50,13 +60,13 @@ export default function InvoicePanel({ results, currency }: { results: PipelineR
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
     doc.text(`Invoice: ${invoice.invoiceNumber}  |  Date: ${invoice.date}`, 20, y); y += 6;
-    doc.text(`Molecule: ${results.molecule.name}  |  Route: ${rec.name}  |  Batch: ${results.batchSizeMg} mg  |  Currency: ${currency}`, 20, y); y += 10;
+    doc.text(`Molecule: ${results.molecule.name}  |  Route: ${rec.name}  |  Batch: ${results.batchSizeMg} mg  |  Production: ${tax.jurisdiction}  |  Currency: ${currency}`, 20, y); y += 10;
 
     // Table header
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
-    const cols = [20, 70, 100, 130, 150, 170];
-    ['Reagent', 'CAS', 'Supplier', 'Qty', `Unit ${sym}`, `Total ${sym}`].forEach((h, i) => doc.text(h, cols[i], y));
+    const cols = [20, 62, 86, 118, 140, 152, 172];
+    ['Reagent', 'CAS', 'Supplier', 'Pack size', 'Packs', `Pack ${sym}`, `Total ${sym}`].forEach((h, i) => doc.text(h, cols[i], y));
     y += 2;
     doc.setDrawColor(196, 186, 166);
     doc.line(20, y, 190, y); y += 5;
@@ -64,23 +74,37 @@ export default function InvoicePanel({ results, currency }: { results: PipelineR
     doc.setFont('helvetica', 'normal');
     invoice.items.forEach(item => {
       if (y > 270) { doc.addPage(); y = 20; }
-      doc.text(item.reagent.slice(0, 25), cols[0], y);
+      doc.text(item.reagent.slice(0, 22), cols[0], y);
       doc.text(item.cas, cols[1], y);
       doc.text(item.supplier.slice(0, 15), cols[2], y);
-      doc.text(String(item.qty), cols[3], y);
-      doc.text(money(item.unitPrice), cols[4], y);
-      doc.text(money(item.total), cols[5], y);
+      doc.text(item.packSize.slice(0, 14), cols[3], y);
+      doc.text(String(item.qty), cols[4], y);
+      doc.text(money(item.unitPrice).replace('Quote required', 'Quote'), cols[5], y);
+      doc.text(money(item.total).replace('Quote required', 'Quote'), cols[6], y);
       y += 5;
     });
 
     y += 3;
     doc.line(20, y, 190, y); y += 6;
-    doc.setFont('helvetica', 'bold');
-    if (note) { doc.splitTextToSize(note, 170).forEach((l: string) => { doc.text(l, 20, y); y += 5; }); y += 1; }
-    doc.text(`Subtotal: ${totalLabel(invoice.subtotal)}`, 130, y); y += 5;
-    doc.text(`VAT (20%): ${totalLabel(invoice.vat)}`, 130, y); y += 5;
+    const para = (text: string, bold = false) => {
+      doc.setFont('helvetica', bold ? 'bold' : 'normal');
+      doc.splitTextToSize(text, 170).forEach((l: string) => { if (y > 280) { doc.addPage(); y = 20; } doc.text(l, 20, y); y += 4.5; });
+    };
+    para('1. WHAT THIS BATCH USES', true);
+    para(batchLine);
+    para(batchCostLine);
+    y += 3;
+    para('2. WHAT YOU HAVE TO BUY', true);
+    para(purchaseLine);
+    para(taxLine);
     doc.setFontSize(10);
-    doc.text(`TOTAL: ${totalLabel(invoice.grandTotal)}`, 130, y);
+    para(totalLine, true);
+    doc.setFontSize(8);
+    y += 3;
+    para(OVERBUY_NOTE);
+    para(packRule);
+    para(taxBasis);
+    if (note) para(note);
 
     doc.save(`chemtrace_invoice_${invoice.invoiceNumber}.pdf`);
   };
@@ -115,14 +139,14 @@ export default function InvoicePanel({ results, currency }: { results: PipelineR
           </div>
 
           <div className="font-body text-xs mb-3" style={{ color: 'hsl(var(--ct-muted))' }}>
-            Molecule: {results.molecule.name} | Route: {rec.name} | Batch: {results.batchSizeMg} mg
+            Molecule: {results.molecule.name} | Route: {rec.name} | Batch: {results.batchSizeMg} mg | Production: {tax.jurisdiction}
           </div>
 
           <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] border-collapse mb-4">
             <thead>
               <tr style={{ backgroundColor: 'hsl(var(--ct-sidebar))' }}>
-                {['Reagent', 'CAS', 'Supplier', 'Qty', 'Unit Price', 'Total'].map(h => (
+                {['Reagent', 'CAS', 'Supplier', 'Pack size', 'Packs', 'Pack price', 'Total'].map(h => (
                   <th key={h} className="font-mono-data uppercase text-[0.6rem] text-brand-paper font-medium px-2 py-1.5 text-left">{h}</th>
                 ))}
               </tr>
@@ -133,6 +157,7 @@ export default function InvoicePanel({ results, currency }: { results: PipelineR
                   <td className="font-body text-xs px-2 py-1.5">{item.reagent}</td>
                   <td className="font-mono-data text-[0.7rem] px-2 py-1.5">{item.cas}</td>
                   <td className="font-body text-xs px-2 py-1.5">{item.supplier}</td>
+                  <td className="font-mono-data text-xs px-2 py-1.5">{item.packSize}</td>
                   <td className="font-mono-data text-xs px-2 py-1.5 text-center">{item.qty}</td>
                   <td className="font-mono-data text-xs px-2 py-1.5">{money(item.unitPrice)}</td>
                   <td className="font-mono-data text-xs px-2 py-1.5 font-medium">{money(item.total)}</td>
@@ -142,11 +167,24 @@ export default function InvoicePanel({ results, currency }: { results: PipelineR
           </table>
           </div>
 
-          <div className="text-right space-y-1">
-            {note && <p className="font-body text-xs text-muted-foreground">{note}</p>}
-            <div className="font-mono-data text-xs" style={{ color: 'hsl(var(--ct-ink))' }}>Subtotal: {totalLabel(invoice.subtotal)}</div>
-            <div className="font-mono-data text-xs" style={{ color: 'hsl(var(--ct-ink))' }}>VAT (20%): {totalLabel(invoice.vat)}</div>
-            <div className="font-mono-data text-sm font-bold" style={{ color: 'hsl(var(--ct-teal))' }}>TOTAL: {totalLabel(invoice.grandTotal)}</div>
+          <div className="grid gap-4 sm:grid-cols-2" data-testid="invoice-summary">
+            <div className="p-3 rounded-[3px] space-y-1" style={{ backgroundColor: 'hsl(var(--ct-paper2))', border: '1px solid hsl(var(--ct-border))' }}>
+              <div className="font-mono-data uppercase text-[0.6rem] tracking-wider" style={{ color: 'hsl(var(--ct-muted))' }}>1. What this batch uses</div>
+              <div className="font-mono-data text-xs" style={{ color: 'hsl(var(--ct-ink))' }}>{batchLine}</div>
+              <div className="font-mono-data text-xs" style={{ color: 'hsl(var(--ct-ink))' }}>{batchCostLine}</div>
+            </div>
+            <div className="p-3 rounded-[3px] space-y-1" style={{ backgroundColor: 'hsl(var(--ct-paper2))', border: '1px solid hsl(var(--ct-border))' }}>
+              <div className="font-mono-data uppercase text-[0.6rem] tracking-wider" style={{ color: 'hsl(var(--ct-muted))' }}>2. What you have to buy</div>
+              <div className="font-mono-data text-xs" style={{ color: 'hsl(var(--ct-ink))' }}>{purchaseLine}</div>
+              <div className="font-mono-data text-xs" style={{ color: 'hsl(var(--ct-ink))' }}>{taxLine}</div>
+              <div className="font-mono-data text-sm font-bold" style={{ color: 'hsl(var(--ct-teal))' }}>{totalLine}</div>
+            </div>
+          </div>
+          <div className="mt-3 space-y-1 font-body text-xs" style={{ color: 'hsl(var(--ct-muted))' }}>
+            <p style={{ color: 'hsl(var(--ct-ink))' }}>{OVERBUY_NOTE}</p>
+            <p>{packRule}</p>
+            <p>{taxBasis}</p>
+            {note && <p>{note}</p>}
           </div>
         </div>
       )}
