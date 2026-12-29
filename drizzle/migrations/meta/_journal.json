@@ -64,6 +64,13 @@
       "when": 1798582620349,
       "tag": "0008_create_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798586231979,
+      "tag": "0009_che50_role_isolation",
+      "breakpoints": true
     }
   ]
 }

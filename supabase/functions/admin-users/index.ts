@@ -4,9 +4,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { adminClient, corsHeaders, json } from "../_shared/aiRouter.ts";
 
-const MAIN_ADMIN = "aryan@chemtraceit.com";
-type Role = "admin" | "moderator" | "client";
-const ROLES: Role[] = ["admin", "moderator", "client"];
+import { authorize, isUuid, MAIN_ADMIN, ROLES, type Role, type Target } from "./policy.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -27,7 +25,8 @@ Deno.serve(async (req) => {
 
   // First-sign-in password change (any signed-in user with the flag set).
   if (action === "change_own_password") {
-    const { data: prof } = await admin.from("profiles").select("must_change_password").eq("id", u.user.id).maybeSingle();
+    const { data: prof } = await admin.from("profiles").select("must_change_password, disabled").eq("id", u.user.id).maybeSingle();
+    if (prof?.disabled) return json({ error: "This account is disabled." }, 403);
     if (!prof?.must_change_password) return json({ error: "Password change not required." }, 400);
     const password = String(body.password ?? "");
     if (password.length < 10 || password.length > 72) return json({ error: "Password must be 10–72 characters." }, 400);
@@ -41,26 +40,32 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
-  const { data: myRoles } = await admin.from("user_roles").select("role").eq("user_id", u.user.id);
-  const mine = (myRoles ?? []).map((r) => r.role);
-  const isAdmin = mine.includes("admin");
-  const isMod = mine.includes("moderator");
-  if (!isAdmin && !isMod) return json({ error: "Staff only." }, 403);
+  // Every permission decision is made by `authorize` (policy.ts) from facts the server looked up itself:
+  // the caller's roles and disabled flag, and the target account's roles. Nothing the browser sends is trusted.
+  const [{ data: myRoles }, { data: me }] = await Promise.all([
+    admin.from("user_roles").select("role").eq("user_id", u.user.id),
+    admin.from("profiles").select("disabled").eq("id", u.user.id).maybeSingle(),
+  ]);
+  const actor = { id: u.user.id, roles: (myRoles ?? []).map((r) => r.role as string), disabled: !!me?.disabled };
+  const isAdmin = !actor.disabled && actor.roles.includes("admin");
 
-  const targetId = body.userId ? String(body.userId) : null;
+  const targetId = isUuid(body.userId) ? body.userId : null;
+  let target: Target | null = null;
   if (targetId) {
-    const { data: t } = await admin.auth.admin.getUserById(targetId);
-    if (t?.user?.email?.toLowerCase() === MAIN_ADMIN) return json({ error: "The main admin account can't be changed here." }, 403);
-    if (!isAdmin) {
-      const { data: tr } = await admin.from("user_roles").select("role").eq("user_id", targetId);
-      const troles = (tr ?? []).map((r) => r.role);
-      if (troles.includes("admin") || troles.includes("moderator")) return json({ error: "Moderators can only manage client accounts." }, 403);
-    }
+    const [{ data: t }, { data: tr }] = await Promise.all([
+      admin.auth.admin.getUserById(targetId),
+      admin.from("user_roles").select("role").eq("user_id", targetId),
+    ]);
+    if (t?.user) target = { id: t.user.id, roles: (tr ?? []).map((r) => r.role as string), isMain: t.user.email?.toLowerCase() === MAIN_ADMIN };
   }
+  const decision = authorize(actor, action, { targetId: body.userId, target, role: body.role, hasRole: "role" in body });
+  if (!decision.ok) return json({ error: decision.error }, decision.status);
+
   const setTitles = async (id: string, titles: unknown) => {
     if (!Array.isArray(titles)) return;
+    const ids = titles.filter(isUuid);
     await admin.from("user_titles").delete().eq("user_id", id);
-    if (titles.length) await admin.from("user_titles").insert(titles.map((t) => ({ user_id: id, title_id: String(t) })));
+    if (ids.length) await admin.from("user_titles").insert(ids.map((t) => ({ user_id: id, title_id: t })));
   };
   const setRole = async (id: string, role: unknown) => {
     await admin.from("user_roles").delete().eq("user_id", id).in("role", ROLES);
@@ -107,8 +112,6 @@ Deno.serve(async (req) => {
         const role = String(body.role ?? "client");
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) return json({ error: "Please enter a valid email address." }, 400);
         if (password.length < 10 || password.length > 72) return json({ error: "The temporary password must be 10–72 characters. Use the Generate button for a strong one." }, 400);
-        if (!ROLES.includes(role as Role)) return json({ error: "Choose a role." }, 400);
-        if (!isAdmin && role !== "client") return json({ error: "Moderators can only create client accounts." }, 403);
         const { data: c, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
         if (error) return json({ error: error.message }, 400);
         await admin.from("profiles").upsert({
@@ -123,8 +126,6 @@ Deno.serve(async (req) => {
       case "update": {
         if (!targetId) return json({ error: "Missing user." }, 400);
         if ("role" in body) {
-          if (!isAdmin && body.role !== "client" && body.role !== "none") return json({ error: "Moderators can only manage client accounts." }, 403);
-          if (targetId === u.user.id && body.role !== "admin") return json({ error: "You can't remove your own admin role." }, 400);
           await setRole(targetId, body.role);
         }
         if ("titles" in body && isAdmin) await setTitles(targetId, body.titles);
@@ -150,7 +151,6 @@ Deno.serve(async (req) => {
         return json({ ok: true });
       }
       case "delete": {
-        if (!isAdmin) return json({ error: "Only admins can delete accounts." }, 403);
         if (!targetId || targetId === u.user.id) return json({ error: "Can't delete this account." }, 400);
         await admin.from("user_titles").delete().eq("user_id", targetId);
         await admin.from("user_roles").delete().eq("user_id", targetId);

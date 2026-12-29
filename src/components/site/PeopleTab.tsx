@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Btn, Card, inputCls, inputStyle, muted, ink } from '@/components/site/StaffUI';
+import { assignableRoles, creatableRoles, ROLE_LABEL } from '@/lib/staffRoles';
 
 export interface Person {
   id: string; email: string; display_name: string | null; company: string | null; disabled: boolean;
@@ -33,7 +34,8 @@ export function strongPassword() {
 }
 
 const roleOf = (p: Person) => p.roles.includes('admin') ? 'admin' : p.roles.includes('moderator') ? 'moderator' : p.roles.includes('client') ? 'client' : 'none';
-const ROLE_LABEL: Record<string, string> = { admin: 'Admin', moderator: 'Moderator', client: 'Client', none: 'No access' };
+/** The screen is only shown to admins and moderators; the server decides again on every request. */
+const staffRoles = (isAdmin: boolean) => [isAdmin ? 'admin' : 'moderator'];
 
 function TitlePicker({ titles, value, onChange, readOnly }: { titles: Title[]; value: string[]; onChange: (v: string[]) => void; readOnly?: boolean }) {
   return (
@@ -78,7 +80,9 @@ export default function PeopleTab({ isAdmin }: { isAdmin: boolean }) {
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
-    const r = await callAdmin({ action: 'create', ...form });
+    // Only a role this person may give is ever sent; the server refuses anything else regardless.
+    const allowed = creatableRoles(staffRoles(isAdmin)) as string[];
+    const r = await callAdmin({ action: 'create', ...form, role: allowed.includes(form.role) ? form.role : 'client' });
     setBusy(false);
     if (r) { toast.success(`Account created. They'll set their own password and sign the terms on first sign-in.`); setForm(blank); load(); }
   };
@@ -96,9 +100,8 @@ export default function PeopleTab({ isAdmin }: { isAdmin: boolean }) {
           </div>
           <input className={inputCls} style={inputStyle} maxLength={120} placeholder="Full name" value={form.displayName} onChange={e => setForm({ ...form, displayName: e.target.value })} />
           <input className={inputCls} style={inputStyle} maxLength={120} placeholder="Company (optional)" value={form.company} onChange={e => setForm({ ...form, company: e.target.value })} />
-          <select className={inputCls} style={inputStyle} value={form.role} onChange={e => setForm({ ...form, role: e.target.value })} disabled={!isAdmin}>
-            <option value="client">Client</option>
-            {isAdmin && <><option value="moderator">Moderator</option><option value="admin">Admin</option></>}
+          <select className={inputCls} style={inputStyle} value={form.role} onChange={e => setForm({ ...form, role: e.target.value })} disabled={!isAdmin} aria-label="Role for the new account">
+            {[...creatableRoles(staffRoles(isAdmin))].reverse().map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
           </select>
           {isAdmin && form.role !== 'client' && <div className="md:col-span-2"><div className="font-mono-data text-[0.6rem] uppercase mb-1.5" style={muted}>Company titles</div>
             <TitlePicker titles={titles} value={form.titles} onChange={v => setForm({ ...form, titles: v })} /></div>}
@@ -148,8 +151,7 @@ function PersonRow({ p, titles, act, isAdmin }: { p: Person; titles: Title[]; ac
           <div className="flex flex-wrap gap-2 items-center">
             <select className="px-2 py-1 rounded-[3px] border font-mono-data text-xs bg-card" style={inputStyle} value={role} aria-label="Role"
               onChange={e => act({ action: 'update', userId: p.id, role: e.target.value }, 'Role updated.')}>
-              <option value="client">Client</option>
-              {isAdmin && <><option value="moderator">Moderator</option><option value="admin">Admin</option></>}
+              {[...assignableRoles(staffRoles(isAdmin)).filter(r => r !== 'none')].reverse().map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
               <option value="none">No access</option>
             </select>
             <Btn variant="ghost" onClick={() => { const pw = prompt(`New temporary password for ${p.email} (8+ characters). They'll be asked to change it on next sign-in.`); if (pw) act({ action: 'reset_password', userId: p.id, password: pw }, 'Password reset.'); }}>Reset password</Btn>
