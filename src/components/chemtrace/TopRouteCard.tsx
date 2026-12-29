@@ -9,6 +9,7 @@ import { searchLiterature, buildQuery, type Citation } from '@/lib/literature';
 import SectionLabel from './SectionLabel';
 import { materialsForStep, useSupplierCatalog, priceLabel, catalogPrice, procurementRows } from '@/lib/stepMaterials';
 import { routeReagents } from '@/lib/invoice';
+import { routeSummary } from '@/lib/routeSummary';
 
 const statusStyle = (s: string) => {
   if (s === 'APPROVED') return { color: 'hsl(var(--ct-status-green))', icon: '✓' };
@@ -286,7 +287,7 @@ export default function TopRouteCard({ route, molecule, currency }: TopRouteCard
           </span>
         </div>
 
-        <p id="route-notes" className="font-body italic text-xs mt-2 scroll-mt-4" style={{ color: 'hsl(var(--ct-muted))' }}>{route.decisionReason}</p>
+        <p id="route-notes" className="font-body italic text-xs mt-2 scroll-mt-4" style={{ color: 'hsl(var(--ct-muted))' }}>{routeSummary(route, molecule)}</p>
       </div>
 
       {/* Risk notes */}

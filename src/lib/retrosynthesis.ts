@@ -1,3 +1,4 @@
+import { noteWithoutFigures } from './routeSummary';
 import { supabase } from '@/integrations/supabase/client';
 import type {
   SynthesisRoute,
@@ -122,7 +123,8 @@ export function adaptEngineRoutes(
           : `Proposed by Chemtraceit AI. Verify against literature before scale-up.`,
       supplyRisk: 'low' as RiskLevel,
       regulatoryRisk: 'low' as RiskLevel,
-      decisionReason: r.decisionReason,
+      // Metric figures are printed only from the structured metrics, never from the engine's free-text note.
+      decisionReason: noteWithoutFigures(r.decisionReason),
       engine,
       aiGenerated: evidence === 'hypothesis',
       evidence,

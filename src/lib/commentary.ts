@@ -8,6 +8,7 @@ import { computeGreenMetrics } from './greenChem';
 import { convertCurrency, fmt, formatCurrency, isCurrency, type Currency } from './currency';
 import { enrichReagents, identify, isPlaceholder, normName, substanceNames, type CatalogProduct, type CatalogState } from './procurement';
 import { formatUses, routeReagents } from './invoice';
+import { routeSummary } from './routeSummary';
 
 export interface StepFact {
   id: string; number: number; description: string;
@@ -60,7 +61,7 @@ export function commentaryFacts(results: Pick<PipelineResults, 'molecule' | 'loc
   const cost = fmt(route.costPerGram, currency), batch = fmt(route.batchEstimate, currency);
   return {
     molecule: results.molecule.name, route: route.name, location: results.location, batchMg: results.batchSizeMg, currency,
-    evidence: route.evidence, note: route.decisionReason ?? '', catalogue: state,
+    evidence: route.evidence, note: routeSummary(route, results.molecule), catalogue: state,
     metrics: { yieldPercent: route.yieldPercent, costPerGram: cost, batchEstimate: batch, score: route.score, steps: route.steps.length,
       atomEconomyPct: green.atomEconomyPct, pmi: green.pmi, eFactor: green.eFactor, rating: green.rating, basis: green.basis,
       amounts: [convertCurrency(route.costPerGram, 'GBP', currency), convertCurrency(route.batchEstimate, 'GBP', currency)] },
@@ -208,8 +209,7 @@ function judge(raw: string, f: CommentaryFacts, inherited: number | null): Verdi
       const head = text.slice(Math.max(0, hit.index! - 14), hit.index!).match(/(\d+(?:\.\d+)?)\s*(?:%|kg\/kg)?\s*$/);
       const n = head?.[1] ?? tail.replace(/step\s*\d+/gi, '').match(/(\d+(?:\.\d+)?)/)?.[1];
       if (n == null) continue;
-      const noted = new RegExp(`${re.source}[^.;]{0,40}?${esc(n)}|${esc(n)}\\s*%?\\s*${re.source}`, 'i').test(plain(f.note));
-      if (Math.abs(Number(n) - value) > 0.051 && !noted) conflicts.push(`the route panel gives the ${name} as ${value}${name === 'atom economy' ? '%' : ''} (${METRICS_LINK})`);
+      if (Math.abs(Number(n) - value) > 0.051) conflicts.push(`the route panel gives the ${name} as ${value}${name === 'atom economy' ? '%' : ''} (${METRICS_LINK})`);
     }
   };
   metric('E-factor', /\bE[\s-]?factor\b/gi, m.eFactor);
