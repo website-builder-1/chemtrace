@@ -7,7 +7,7 @@ import { resolve } from "path";
 
 const BASE_URL = "https://chemtraceit.com";
 
-const entries: string[] = ["/", "/team"];
+const entries: string[] = ["/", "/team", "/terms", "/privacy"];
 
 const urls = entries.map((path) => `  <url>\n    <loc>${BASE_URL}${path}</loc>\n  </url>`);
 

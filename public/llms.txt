@@ -8,3 +8,5 @@ Chemtraceit is a confidential, invite-only platform for chemistry teams. It plan
 
 - [Home](https://chemtraceit.com/): Product overview — route comparison, chemistry metrics, supplier pricing and risk checks.
 - [Team](https://chemtraceit.com/team): The people behind Chemtraceit.
+- [Terms of Use and Confidentiality Agreement](https://chemtraceit.com/terms): The platform's terms and confidentiality agreement.
+- [Privacy notice](https://chemtraceit.com/privacy): How Chemtraceit handles account, app and visitor data.

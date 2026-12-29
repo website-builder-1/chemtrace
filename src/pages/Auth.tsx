@@ -61,7 +61,9 @@ export default function Auth() {
           <Link to="/" className="block text-center w-full mt-3 px-4 py-2 font-mono-data text-[0.7rem]" style={{ color: 'hsl(var(--ct-muted))' }}>← Back to home</Link>
         </div>
 
-        <p className="font-body text-xs text-center mt-4" style={{ color: 'hsl(var(--ct-muted))' }}>Use of Chemtraceit is subject to the Terms of Use and Confidentiality Agreement.</p>
+        <p className="font-body text-xs text-center mt-4" style={{ color: 'hsl(var(--ct-muted))' }}>
+          Use of Chemtraceit is subject to the <Link to="/terms" className="underline" style={{ color: 'hsl(var(--ct-teal))' }}>Terms of Use and Confidentiality Agreement</Link>. Read our <Link to="/privacy" className="underline" style={{ color: 'hsl(var(--ct-teal))' }}>privacy notice</Link>.
+        </p>
       </div>
     </div>
   );

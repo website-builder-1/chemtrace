@@ -66,6 +66,8 @@ export function SiteFooter() {
           <Link to="/app">Launch the tool</Link>
           <Link to="/research">Ask a chemistry question</Link>
           <Link to="/team">Meet the team</Link>
+          <Link to="/terms">Terms of Use</Link>
+          <Link to="/privacy">Privacy notice</Link>
           <Link to="/auth">Client sign in</Link>
         </div>
       </div>

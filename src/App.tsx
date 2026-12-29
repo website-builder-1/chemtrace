@@ -8,6 +8,8 @@ const Index = lazy(() => import("./pages/Index.tsx"));
 const Auth = lazy(() => import("./pages/Auth.tsx"));
 import Landing from "./pages/Landing.tsx";
 const Team = lazy(() => import("./pages/Team.tsx"));
+const Terms = lazy(() => import("./pages/Terms.tsx"));
+const Privacy = lazy(() => import("./pages/Privacy.tsx"));
 const Research = lazy(() => import("./pages/Research.tsx"));
 const Benchmark = lazy(() => import("./pages/Benchmark.tsx"));
 const Admin = lazy(() => import("./pages/Admin.tsx"));
@@ -40,6 +42,8 @@ const App = () => (
           <Route path="/" element={<Landing />} />
           <Route path="/app" element={<><Private title="Synthesis tool" path="/app" /><RequireAuth><Index /></RequireAuth></>} />
           <Route path="/team" element={<Team />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/research" element={<><Private title="Ask a chemistry question" path="/research" /><RequireAuth><Research /></RequireAuth></>} />
           <Route path="/welcome" element={<><Private title="Account setup" path="/welcome" /><Welcome /></>} />
           <Route path="/benchmark" element={<><Private path="/benchmark" /><Benchmark /></>} />

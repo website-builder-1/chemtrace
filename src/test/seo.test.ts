@@ -11,9 +11,9 @@ const PRIVATE_PATHS = ["/app", "/research", "/welcome", "/admin", "/moderator", 
 describe("sitemap.xml", () => {
   const sitemap = read("public/sitemap.xml");
 
-  it("lists only the two public pages as absolute production URLs", () => {
+  it("lists only the public pages as absolute production URLs", () => {
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    expect(locs).toEqual(["https://chemtraceit.com/", "https://chemtraceit.com/team"]);
+    expect(locs).toEqual(["https://chemtraceit.com/", "https://chemtraceit.com/team", "https://chemtraceit.com/terms", "https://chemtraceit.com/privacy"]);
   });
 
   it("never lists private routes", () => {
@@ -79,7 +79,7 @@ describe("llms.txt", () => {
 
   it("links only the public pages, matching the sitemap", () => {
     const links = [...llms.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map((m) => m[1]);
-    expect(links.sort()).toEqual(["https://chemtraceit.com/", "https://chemtraceit.com/team"]);
+    expect(links.sort()).toEqual(["https://chemtraceit.com/", "https://chemtraceit.com/privacy", "https://chemtraceit.com/team", "https://chemtraceit.com/terms"]);
   });
 
   it("never mentions private routes", () => {
