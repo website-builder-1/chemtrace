@@ -46,6 +46,9 @@ export function procurementRows<T extends Parameters<typeof enrichReagents>[0][n
   return enrichReagents(list, cat, cat.length ? 'ready' : state);
 }
 
+/** Whether the catalogue behind `cat` is loaded, still loading or failed to load. */
+export const catalogStatus = (cat: CatalogProduct[]): CatalogState => (cat.length ? 'ready' : state);
+
 export function useSupplierCatalog() {
   const [cat, setCat] = useState<CatalogProduct[]>(current);
   useEffect(() => { listeners.add(setCat); start(); setCat(current); return () => { listeners.delete(setCat); }; }, []);

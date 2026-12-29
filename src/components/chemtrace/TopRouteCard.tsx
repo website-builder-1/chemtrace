@@ -130,7 +130,7 @@ export default function TopRouteCard({ route, molecule, currency }: TopRouteCard
         </div>
 
         {/* Stats */}
-        <div className="flex flex-wrap gap-6 mb-5">
+        <div id="route-metrics" className="flex flex-wrap gap-6 mb-5 scroll-mt-4">
           {stats.map(s => (
             <div key={s.label} className="text-center">
               <div className="font-mono-data text-[26px] font-normal" style={{ color: 'hsl(var(--ct-ink))' }}>{s.value}</div>
@@ -168,7 +168,7 @@ export default function TopRouteCard({ route, molecule, currency }: TopRouteCard
         <div className="font-mono-data uppercase text-[0.58rem] tracking-wider mb-2" style={{ color: 'hsl(var(--ct-muted))' }}>SYNTHESIS PATHWAY</div>
         <div className="space-y-3 mb-4">
           {route.steps.map(step => (
-            <div key={step.number} className="flex items-start gap-2.5">
+            <div key={step.number} id={`route-step-${step.number}`} className="flex items-start gap-2.5 scroll-mt-4">
               <span className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center font-mono-data text-[0.6rem] text-brand-paper" style={{ backgroundColor: 'hsl(var(--ct-teal))' }}>{step.number}</span>
               <div className="flex-1 min-w-0">
                 <span className="font-body text-sm leading-relaxed" style={{ color: 'hsl(var(--ct-ink))' }}>
@@ -286,7 +286,7 @@ export default function TopRouteCard({ route, molecule, currency }: TopRouteCard
           </span>
         </div>
 
-        <p className="font-body italic text-xs mt-2" style={{ color: 'hsl(var(--ct-muted))' }}>{route.decisionReason}</p>
+        <p id="route-notes" className="font-body italic text-xs mt-2 scroll-mt-4" style={{ color: 'hsl(var(--ct-muted))' }}>{route.decisionReason}</p>
       </div>
 
       {/* Risk notes */}

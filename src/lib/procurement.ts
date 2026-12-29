@@ -75,6 +75,15 @@ const KNOWN: Array<{ key: string; names: string[]; smiles?: string }> = [
   { key: 'tetrahydrofuran', names: ['thf'] },
 ];
 
+/** Every substance the catalogue or the built-in list can name, for recognising names in free text. Identity only. */
+export function substanceNames(cat: CatalogProduct[]): Array<{ key: string; names: string[] }> {
+  const by = new Map<string, Set<string>>();
+  const put = (key: string, list: string[]) => { const set = by.get(key) ?? new Set<string>(); list.forEach(n => set.add(n)); by.set(key, set); };
+  cat.forEach(p => put(`m:${normName(p.material_key)}`, names(p)));
+  KNOWN.forEach(k => put(`m:${k.key}`, [k.key, ...k.names]));
+  return [...by].map(([key, set]) => ({ key, names: [...set] }));
+}
+
 /** Certain matches only: the structure, then the exact name or a listed alias. */
 function exactOffers(name: string, cat: CatalogProduct[], smiles?: string): CatalogProduct[] {
   if (smiles) { const s = cat.filter(p => p.smiles === smiles); if (s.length) return s; }

@@ -1,5 +1,8 @@
 # Chemtraceit roadmap — Chemical Intelligence Engine
 
+- [x] CHE-46: route commentary is given only the displayed route steps, metrics and catalogue prices; sentences that contradict the panel are removed with the panel's value, unbacked ones are marked unverified, cut-off answers say so and offer Continue; 21 regression tests on the reviewed ibuprofen case pass; checked signed-in on ibuprofen (live answers and a simulated cut-off)
+- [ ] Route panel shows two atom economy figures for ibuprofen (22.3% in the green metrics, "~77%" in the route note); they need reconciling (user decision, outside CHE-46)
+- [ ] Commentary check recognises substances by formula, catalogue names and a built-in list; an unusual reagent name it does not recognise is only caught by the "unverified" mark, not removed
 - [x] CHE-45: research Q&A recognises chemicals without the analysis model, retrieves literature by keywords when meaning-based search is down, shows which claims each source backs, says plainly when nothing was retrieved or a model fell back; 23 regression tests pass; checked live on paracetamol, industrial ibuprofen and an unknown compound
 - [ ] Hugging Face account is out of credits (402): meaning-based literature search and the backup AI models are off, so literature is matched by keywords only and includes loosely related papers. Needs credits added or another provider (user decision)
 - [x] CHE-44: one procurement/invoice line per substance (names, formulas, aliases and structures merge; combined entries split; placeholders dropped), each line traced to its route step and supplier pack; invoices saved with a database-issued number that stays the same on reopen; 12 regression tests pass; checked signed-in on 500 mg ibuprofen (UK, reload, USA, PDF)

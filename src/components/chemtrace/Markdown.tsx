@@ -29,7 +29,10 @@ const c: Components = {
   ol: (p) => <ol className="list-decimal pl-5 my-2 space-y-1" {...p} />,
   li: (p) => <li className="leading-relaxed" {...p} />,
   strong: (p) => <strong className="font-semibold" {...p} />,
-  a: (p) => <a className="text-primary underline underline-offset-2" target="_blank" rel="noreferrer" {...p} />,
+  // Links to a place on this page (such as a route step) stay in this tab.
+  a: (p) => p.href?.startsWith('#')
+    ? <a className="text-primary underline underline-offset-2" {...p} />
+    : <a className="text-primary underline underline-offset-2" target="_blank" rel="noreferrer" {...p} />,
   hr: () => <hr className="my-4 border-border" />,
   blockquote: (p) => <blockquote className="border-l-2 border-primary pl-3 my-3 text-muted-foreground" {...p} />,
   code: ({ className, children, ...p }) => (
