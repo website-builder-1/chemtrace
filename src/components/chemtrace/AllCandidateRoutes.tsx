@@ -3,6 +3,7 @@ import type { SynthesisRoute } from '@/types/chemtrace';
 import SectionLabel from './SectionLabel';
 import { ChevronRight } from 'lucide-react';
 import { useSupplierCatalog, procurementRows } from '@/lib/stepMaterials';
+import { routeReagents } from '@/lib/invoice';
 import { fmt, formatReagentPrice, type Currency } from '@/lib/currency';
 
 const statusColor = (s: string) => {
@@ -82,7 +83,7 @@ export default function AllCandidateRoutes({ routes, location, currency }: { rou
                           </tr>
                         </thead>
                         <tbody>
-                          {procurementRows(route.reagentProcurement, catalog).map((r, i) => (
+                          {procurementRows(routeReagents(route), catalog).map((r, i) => (
                             <tr key={r.name + i} style={{ backgroundColor: i % 2 === 0 ? 'hsl(var(--ct-paper2))' : 'hsl(var(--card))', borderBottom: '1px solid hsl(var(--ct-border))' }}>
                               <td className="font-body px-2 py-1">{r.name}{r.cas !== '—' && <span className="block font-mono-data text-[0.58rem]" style={{ color: 'hsl(var(--ct-muted))' }}>CAS {r.cas}</span>}</td>
                               <td className="font-body px-2 py-1">

@@ -5,11 +5,12 @@ import { downloadRoutesCSV, downloadCROBrief, downloadJSON } from '@/lib/exportU
 import SectionLabel from './SectionLabel';
 import type { Currency } from '@/lib/currency';
 import { useSupplierCatalog, procurementRows } from '@/lib/stepMaterials';
+import { routeReagents } from '@/lib/invoice';
 
 export default function ExportSection({ results, currency }: { results: PipelineResults; currency: Currency }) {
   const [elnMsg, setElnMsg] = useState('');
   const catalog = useSupplierCatalog();
-  const exportResults = { ...results, routes: results.routes.map(r => ({ ...r, reagentProcurement: procurementRows(r.reagentProcurement, catalog) })) };
+  const exportResults = { ...results, routes: results.routes.map(r => ({ ...r, reagentProcurement: procurementRows(routeReagents(r), catalog) })) };
 
   return (
     <section>

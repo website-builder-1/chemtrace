@@ -2,6 +2,7 @@ import type { PipelineResults } from '@/types/chemtrace';
 import SectionLabel from './SectionLabel';
 import { ExternalLink } from 'lucide-react';
 import { useSupplierCatalog, procurementRows } from '@/lib/stepMaterials';
+import { routeReagents } from '@/lib/invoice';
 import { formatReagentPrice, type Currency } from '@/lib/currency';
 
 const statusChip = (s: string) => {
@@ -25,7 +26,7 @@ export default function SupplyChainSection({ results, currency }: { results: Pip
   const rec = results.routes.find(r => r.id === results.recommendedRouteId);
   const catalog = useSupplierCatalog();
   if (!rec) return null;
-  const reagents = procurementRows(rec.reagentProcurement, catalog);
+  const reagents = procurementRows(routeReagents(rec), catalog);
 
   return (
     <section>
