@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { SynthesisRoute } from '@/types/chemtrace';
 import SectionLabel from './SectionLabel';
 import { ChevronRight } from 'lucide-react';
-import { useSupplierCatalog, enrichReagent } from '@/lib/stepMaterials';
+import { useSupplierCatalog, procurementRows } from '@/lib/stepMaterials';
 import { fmt, formatReagentPrice, type Currency } from '@/lib/currency';
 
 const statusColor = (s: string) => {
@@ -76,16 +76,18 @@ export default function AllCandidateRoutes({ routes, location, currency }: { rou
                       <table className="w-full border-collapse text-[0.72rem]">
                         <thead>
                           <tr style={{ backgroundColor: 'hsl(var(--ct-sidebar))' }}>
-                            {['Reagent', `Supplier (Country)`, 'Price', 'Availability', 'Lead', `Status (${location})`].map(h => (
+                            {['Reagent', `Supplier (Country)`, 'Price', 'Price checked', 'Lead', `Status (${location})`].map(h => (
                               <th key={h} className="font-mono-data uppercase text-[0.58rem] text-brand-paper font-medium px-2 py-1 text-left whitespace-nowrap">{h}</th>
                             ))}
                           </tr>
                         </thead>
                         <tbody>
-                          {route.reagentProcurement.map(r => enrichReagent(r, catalog)).map((r, i) => (
+                          {procurementRows(route.reagentProcurement, catalog).map((r, i) => (
                             <tr key={r.name + i} style={{ backgroundColor: i % 2 === 0 ? 'hsl(var(--ct-paper2))' : 'hsl(var(--card))', borderBottom: '1px solid hsl(var(--ct-border))' }}>
-                              <td className="font-body px-2 py-1">{r.name}</td>
-                              <td className="font-body px-2 py-1">{r.supplier} ({r.country})</td>
+                              <td className="font-body px-2 py-1">{r.name}{r.cas !== '—' && <span className="block font-mono-data text-[0.58rem]" style={{ color: 'hsl(var(--ct-muted))' }}>CAS {r.cas}</span>}</td>
+                              <td className="font-body px-2 py-1">
+                                <a href={r.productUrl} target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: 'hsl(var(--ct-teal))' }}>{r.supplier}</a>{r.country !== '—' && ` (${r.country})`}
+                              </td>
                               <td className="font-mono-data px-2 py-1">{formatReagentPrice(r, currency)}</td>
                               <td className="font-body px-2 py-1">{r.availability}</td>
                               <td className="font-mono-data px-2 py-1 text-center">{r.leadDays}</td>

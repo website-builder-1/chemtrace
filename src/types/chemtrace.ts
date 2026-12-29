@@ -42,6 +42,8 @@ export interface ReactionConditions {
 
 export interface ReagentInfo {
   name: string;
+  /** Structure, set for starting materials so they are matched to the catalogue by structure, not by name. */
+  smiles?: string;
   cas: string;
   supplier: string;
   country: string;

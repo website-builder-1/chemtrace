@@ -4,12 +4,12 @@ import type { PipelineResults } from '@/types/chemtrace';
 import { downloadRoutesCSV, downloadCROBrief, downloadJSON } from '@/lib/exportUtils';
 import SectionLabel from './SectionLabel';
 import type { Currency } from '@/lib/currency';
-import { useSupplierCatalog, enrichReagent } from '@/lib/stepMaterials';
+import { useSupplierCatalog, procurementRows } from '@/lib/stepMaterials';
 
 export default function ExportSection({ results, currency }: { results: PipelineResults; currency: Currency }) {
   const [elnMsg, setElnMsg] = useState('');
   const catalog = useSupplierCatalog();
-  const exportResults = { ...results, routes: results.routes.map(r => ({ ...r, reagentProcurement: r.reagentProcurement.map(p => enrichReagent(p, catalog)) })) };
+  const exportResults = { ...results, routes: results.routes.map(r => ({ ...r, reagentProcurement: procurementRows(r.reagentProcurement, catalog) })) };
 
   return (
     <section>

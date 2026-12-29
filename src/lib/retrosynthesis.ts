@@ -51,15 +51,19 @@ export async function runRetrosynthesis(
   return data as RetrosynthesisResponse;
 }
 
-/** Default reagent procurement entry for an engine-suggested chemical. */
-function defaultReagent(name: string): ReagentInfo {
+/**
+ * Unpriced procurement entry for a chemical named by the engine. Supplier, country, CAS and price
+ * are filled in from the supplier catalogue when the table is shown; no supplier is assumed here.
+ */
+function defaultReagent(name: string, smiles?: string): ReagentInfo {
   return {
     name,
+    smiles,
     cas: '—',
-    supplier: 'Sigma-Aldrich',
-    country: 'Germany',
-    price: 'See supplier',
-    availability: 'Check supplier',
+    supplier: 'Not in catalogue',
+    country: '—',
+    price: 'Search suppliers',
+    availability: 'No catalogue price',
     leadDays: 5,
     hazard: 'Consult SDS',
     geoRisk: 'low' as RiskLevel,
@@ -78,8 +82,10 @@ export function adaptEngineRoutes(
 ): SynthesisRoute[] {
   const batchG = batchMg / 1000;
   return engineRoutes.map((r, idx) => {
+    // Starting materials are structures; reagents, catalysts and solvents are names.
+    // Keeping them apart stops a name such as "CO" being read as the structure of methanol.
+    const structures = new Set<string>(r.startingMaterials);
     const reagents = new Set<string>();
-    r.startingMaterials.forEach(m => reagents.add(m));
     r.steps.forEach(s => {
       if (s.conditions?.reagents) {
         s.conditions.reagents.split(/[,;]/).map(x => x.trim()).filter(Boolean)
@@ -88,7 +94,7 @@ export function adaptEngineRoutes(
       if (s.conditions?.catalyst) reagents.add(s.conditions.catalyst);
       if (s.conditions?.solvent) reagents.add(s.conditions.solvent);
     });
-    const reagentList = Array.from(reagents);
+    const reagentList = [...structures, ...reagents];
     const costPerGram = +(mw * 0.08 + 5 + (r.steps.length * 1.5)).toFixed(2);
     const evidence = engine === 'verified-literature' ? 'documented' : (r.evidence ?? 'hypothesis');
     const verified = evidence === 'documented';
@@ -107,7 +113,7 @@ export function adaptEngineRoutes(
         number: j + 1,
       })),
       reagents: reagentList,
-      reagentProcurement: reagentList.map(defaultReagent),
+      reagentProcurement: [...[...structures].map(m => defaultReagent(m, m)), ...[...reagents].map(n => defaultReagent(n))],
       citation: verified
         ? `Verified route from established literature (${r.steps.map(s => s.conditions?.source).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join('; ')}).`
         : analogous

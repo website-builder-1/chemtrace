@@ -5,6 +5,7 @@ import { useRoles } from '@/hooks/useRoles';
 import { toast } from 'sonner';
 import NotFound from './NotFound';
 import PeopleTab from '@/components/site/PeopleTab';
+import { priceLabel } from '@/lib/procurement';
 import { Btn, Card, Tabs, inputCls, inputStyle, muted, ink } from '@/components/site/StaffUI';
 
 type Tab = 'people' | 'feedback' | 'facts' | 'suppliers' | 'runs';
@@ -107,24 +108,40 @@ function FactsTab({ userId }: { userId: string }) {
   );
 }
 
-interface Sp { id: string; supplier_id: string; material_key: string; product_name: string; pack_size: string; price: number | null; currency: string; product_url: string; price_source: string; auto_status: string | null; updated_at: string; manual_override: boolean }
+interface Sp { id: string; supplier_id: string; material_key: string; product_name: string; pack_size: string; price: number | null; currency: string; product_url: string; price_source: string; auto_status: string | null; updated_at: string; price_checked_at: string | null; manual_override: boolean }
+interface RefreshResult { id: string; material: string; supplier: string; outcome: string; status: string; price: number | null; currency: string | null }
+interface RefreshReport { checked: number; succeeded: number; updated: number; blocked: number; not_found: number; no_price: number; unreachable: number; checked_at: string; results: RefreshResult[] }
+
+const OUTCOME: Record<string, string> = {
+  updated: 'Succeeded: price updated', confirmed: 'Succeeded: price unchanged', staff_price_kept: 'Succeeded: staff price kept',
+  blocked: 'Blocked', not_found: 'Failed: link broken', no_price: 'Failed: no price on page', unreachable: 'Failed: no response',
+};
+const succeeded = (o: string) => o === 'updated' || o === 'confirmed' || o === 'staff_price_kept';
+const dateTime = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 function SuppliersTab() {
   const [rows, setRows] = useState<Sp[]>([]);
   const [q, setQ] = useState('');
   const [checking, setChecking] = useState(false);
-  const load = () => supabase.from('supplier_products').select('id, supplier_id, material_key, product_name, pack_size, price, currency, product_url, price_source, auto_status, updated_at, manual_override').order('material_key').then(({ data }) => setRows(data ?? []));
+  const [report, setReport] = useState<RefreshReport | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const load = () => supabase.from('supplier_products').select('id, supplier_id, material_key, product_name, pack_size, price, currency, product_url, price_source, auto_status, updated_at, price_checked_at, manual_override').order('material_key').then(({ data }) => setRows(data ?? []));
   useEffect(() => { load(); }, []);
   const save = async (r: Sp) => {
     const { data: u } = await supabase.auth.getUser();
     const { error } = await supabase.from('supplier_products').update({ product_name: r.product_name, pack_size: r.pack_size, price: r.price, currency: r.currency, product_url: r.product_url, price_source: 'manual', manual_override: true, updated_by: u.user?.id ?? null, price_note: 'Checked by Chemtraceit staff', updated_at: new Date().toISOString() }).eq('id', r.id);
     if (error) toast.error(error.message); else { toast.success('Saved. Clients see the new price now.'); load(); }
   };
-  const checkNow = async () => {
-    setChecking(true);
+  const refresh = async () => {
+    setChecking(true); setFailure(null);
     const { data, error } = await supabase.functions.invoke('supplier-prices', { body: {} });
     setChecking(false);
-    if (error) toast.error('Price check failed'); else { toast.success(`Checked ${data.checked}: ${data.found} prices found, ${data.updated} updated, ${data.blocked} sites blocked the check.`); load(); }
+    if (error || !Array.isArray(data?.results)) {
+      setReport(null);
+      setFailure(`The price refresh did not run${error?.message ? `: ${error.message}` : ''}. No prices were changed.`);
+      return;
+    }
+    setReport(data as RefreshReport); load();
   };
   const shown = rows.filter(r => !q || `${r.material_key} ${r.product_name} ${r.supplier_id}`.toLowerCase().includes(q.toLowerCase()));
   const upd = (id: string, patch: Partial<Sp>) => setRows(rs => rs.map(r => r.id === id ? { ...r, ...patch } : r));
@@ -132,9 +149,32 @@ function SuppliersTab() {
     <Card>
       <div className="flex gap-2 items-center">
         <input className={inputCls} style={inputStyle} placeholder="Search material or supplier" value={q} onChange={e => setQ(e.target.value)} />
-        <Btn onClick={checkNow} disabled={checking}>{checking ? 'Checking…' : 'Check prices now'}</Btn>
+        <Btn onClick={refresh} disabled={checking}>{checking ? 'Refreshing…' : 'Refresh prices'}</Btn>
       </div>
-      <p className="font-body text-xs mt-2" style={muted}>Prices are checked automatically every day. A price you save here is marked "Checked by staff" and the daily check will not overwrite it.</p>
+      <p className="font-body text-xs mt-2" style={muted}>Refresh prices asks each supplier's page for its current price, as the automatic check does every day. When a supplier blocks the request, the previous price is kept with the date it was last checked and is never shown as live. A price you save here is marked "Staff-checked" and a refresh will not overwrite it.</p>
+      {failure && <p role="alert" className="font-body text-sm mt-3" style={{ color: 'hsl(var(--ct-status-red))' }}>{failure}</p>}
+      {report && (
+        <div className="mt-3 p-3 rounded-[3px]" style={{ backgroundColor: 'hsl(var(--ct-paper2))', border: '1px solid hsl(var(--ct-border))' }} data-testid="refresh-report">
+          <p className="font-body text-sm font-semibold" style={ink}>
+            Refresh finished {dateTime(report.checked_at)}: {report.succeeded} of {report.checked} succeeded, {report.blocked} blocked by the supplier, {report.not_found + report.no_price + report.unreachable} failed.
+          </p>
+          <p className="font-body text-xs mt-1" style={muted}>
+            {report.succeeded === 0 ? 'No price was changed. Every price keeps its previous value and "last checked" date.' : `${report.updated} price${report.updated === 1 ? '' : 's'} changed.`} Blocked or failed materials keep their previous price; type in a price yourself to mark it staff-checked.
+          </p>
+          <div className="overflow-auto mt-2" style={{ maxHeight: '18rem' }}>
+            <table className="w-full text-xs font-body">
+              <thead><tr className="font-mono-data text-[0.6rem] uppercase text-left" style={muted}><th className="p-1.5">Material</th><th className="p-1.5">Supplier</th><th className="p-1.5">Result</th><th className="p-1.5">Detail</th></tr></thead>
+              <tbody>{[...report.results].sort((a, b) => a.material.localeCompare(b.material)).map(r => (
+                <tr key={r.id} className="border-t" style={{ borderColor: 'hsl(var(--ct-border))' }}>
+                  <td className="p-1.5 font-mono-data">{r.material}</td>
+                  <td className="p-1.5">{r.supplier}</td>
+                  <td className="p-1.5 font-mono-data text-[0.65rem]" style={{ color: succeeded(r.outcome) ? 'hsl(var(--ct-status-green))' : r.outcome === 'blocked' ? 'hsl(var(--ct-status-gold))' : 'hsl(var(--ct-status-red))' }}>{OUTCOME[r.outcome] ?? r.outcome}</td>
+                  <td className="p-1.5" style={muted}>{r.price != null ? `${r.currency} ${r.price}` : r.status}</td>
+                </tr>))}</tbody>
+            </table>
+          </div>
+        </div>
+      )}
       <div className="overflow-x-auto mt-3">
         <table className="w-full text-xs font-body">
           <thead><tr className="font-mono-data text-[0.6rem] uppercase text-left" style={muted}><th className="p-2">Material</th><th className="p-2">Supplier</th><th className="p-2">Product</th><th className="p-2">Pack</th><th className="p-2">Price</th><th className="p-2">Cur.</th><th className="p-2">Link</th><th className="p-2">Status</th><th /></tr></thead>
@@ -147,7 +187,7 @@ function SuppliersTab() {
               <td className="p-1 w-24"><input className={inputCls} style={inputStyle} type="number" step="0.01" value={r.price ?? ''} onChange={e => upd(r.id, { price: e.target.value === '' ? null : Number(e.target.value) })} /></td>
               <td className="p-1 w-20"><select className={inputCls} style={inputStyle} value={r.currency} onChange={e => upd(r.id, { currency: e.target.value })}><option>USD</option><option>GBP</option><option>EUR</option></select></td>
               <td className="p-1"><input className={inputCls} style={inputStyle} value={r.product_url} onChange={e => upd(r.id, { product_url: e.target.value })} /></td>
-              <td className="p-2 font-mono-data text-[0.6rem]" style={muted}>{r.price_source === 'manual' ? 'Staff' : r.price_source === 'auto' ? 'Live' : 'Estimate'} · {new Date(r.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}{r.auto_status ? <div>Auto: {r.auto_status}</div> : null}</td>
+              <td className="p-2 font-mono-data text-[0.6rem]" style={muted}>{priceLabel(r)}{r.auto_status && r.price_checked_at ? <div>Last refresh {dateTime(r.price_checked_at)}: {r.auto_status}</div> : null}</td>
               <td className="p-1"><Btn onClick={() => save(r)}>Save</Btn></td>
             </tr>))}</tbody>
         </table>

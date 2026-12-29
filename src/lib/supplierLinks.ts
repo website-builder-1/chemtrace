@@ -46,3 +46,8 @@ export function buildSupplierUrl(supplier: string, cas: string, name: string, pr
   const q = encodeURIComponent(`${supplier} ${cas || name}`);
   return `https://www.google.com/search?q=${q}`;
 }
+
+/** Neutral search for a material with no catalogue entry: PubChem lists the vendors that stock it. */
+export function supplierSearchUrl(name: string): string {
+  return `https://pubchem.ncbi.nlm.nih.gov/#query=${encodeURIComponent(name)}`;
+}

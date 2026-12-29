@@ -1,8 +1,7 @@
 import type { PipelineResults } from '@/types/chemtrace';
 import SectionLabel from './SectionLabel';
 import { ExternalLink } from 'lucide-react';
-import { buildSupplierUrl } from '@/lib/supplierLinks';
-import { useSupplierCatalog, enrichReagent } from '@/lib/stepMaterials';
+import { useSupplierCatalog, procurementRows } from '@/lib/stepMaterials';
 import { formatReagentPrice, type Currency } from '@/lib/currency';
 
 const statusChip = (s: string) => {
@@ -26,7 +25,7 @@ export default function SupplyChainSection({ results, currency }: { results: Pip
   const rec = results.routes.find(r => r.id === results.recommendedRouteId);
   const catalog = useSupplierCatalog();
   if (!rec) return null;
-  const reagents = rec.reagentProcurement.map(r => enrichReagent(r, catalog));
+  const reagents = procurementRows(rec.reagentProcurement, catalog);
 
   return (
     <section>
@@ -63,7 +62,7 @@ export default function SupplyChainSection({ results, currency }: { results: Pip
         <table className="w-full border-collapse">
           <thead>
             <tr style={{ backgroundColor: 'hsl(var(--ct-sidebar))' }}>
-              {['Reagent', 'CAS', 'Supplier', 'Country', 'Price', 'Availability', 'Lead (days)', 'Hazard', 'Geo Risk', `Status (${location})`, 'Export Ctrl'].map(h => (
+              {['Reagent', 'CAS', 'Supplier', 'Country', 'Price', 'Price checked', 'Lead (days)', 'Hazard', 'Geo Risk', `Status (${location})`, 'Export Ctrl'].map(h => (
                 <th key={h} className="font-mono-data uppercase text-[0.63rem] text-brand-paper font-medium px-2 py-1.5 text-left whitespace-nowrap">{h}</th>
               ))}
             </tr>
@@ -86,12 +85,12 @@ export default function SupplyChainSection({ results, currency }: { results: Pip
                   <td className="font-mono-data text-[0.72rem] px-2 py-1.5" style={{ color: 'hsl(var(--ct-ink))' }}>{r.cas}</td>
                   <td className="font-body text-[0.79rem] px-2 py-1.5">
                     <a
-                      href={buildSupplierUrl(r.supplier, r.cas, r.name, r.productUrl)}
+                      href={r.productUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 hover:underline"
                       style={{ color: 'hsl(var(--ct-teal))' }}
-                      title={`Open ${r.supplier} product page for ${r.name}`}
+                      title={r.supplier === 'Not in catalogue' ? `Search suppliers for ${r.name}` : `Open ${r.supplier} page for ${r.name}`}
                     >
                       {r.supplier} <ExternalLink className="w-2.5 h-2.5" />
                     </a>
@@ -99,12 +98,12 @@ export default function SupplyChainSection({ results, currency }: { results: Pip
                   <td className="font-body text-[0.79rem] px-2 py-1.5">{r.country}</td>
                   <td className="font-mono-data text-[0.72rem] px-2 py-1.5">
                     <a
-                      href={buildSupplierUrl(r.supplier, r.cas, r.name, r.productUrl)}
+                      href={r.productUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:underline"
                       style={{ color: 'hsl(var(--ct-ink))' }}
-                      title="Verify live price on supplier site"
+                      title="Confirm the current price on the supplier's site"
                     >
                       {formatReagentPrice(r, currency)}
                     </a>
@@ -129,7 +128,7 @@ export default function SupplyChainSection({ results, currency }: { results: Pip
       </div>
 
       <p className="font-body italic text-[0.7rem] mt-3" style={{ color: 'hsl(var(--ct-muted))' }}>
-        Supplier, country and price show the cheapest listed offer in the Chemtraceit supplier catalogue. Estimates, staff checks and supplier checks are labelled with their dates. Confirm pricing, pack size, lead time and shipping restrictions on the supplier's product page before ordering.
+        Supplier, country and price show the cheapest listed offer for each reagent in the Chemtraceit supplier catalogue. Each price says whether it is an estimate, staff-checked or read from the supplier, with the date it was last checked. Reagents without a catalogue entry say so and link to a supplier search. Confirm pricing, pack size, lead time and shipping restrictions on the supplier's page before ordering.
       </p>
     </section>
   );

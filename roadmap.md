@@ -1,5 +1,8 @@
 # Chemtraceit roadmap — Chemical Intelligence Engine
 
+- [x] CHE-9: procurement tables read each reagent's own catalogue entry (no default supplier), honest price freshness labels, staff "Refresh prices" with per-material report; 8 rule tests pass, checked signed-in on ibuprofen and ethanol
+- [ ] Supplier prices are all still estimates: suppliers block or ignore automatic checks, and 7 catalogue links are broken (404). Needs staff-entered prices, direct product links, or a paid supplier price service (user decision)
+
 - [x] CHE-20: applied shared palette, logo placement, heading weights, motion accessibility, product copy and British dates; saved full reference and future-update rules; public pages/navigation verified and five currency regression tests passed. Signed-in page verification unavailable because the requesting user's email has no matching app account.
 - [x] CHE-16: consistent selected currency across route prices, supplier offers, invoices and exports; five regression tests passed and signed-in ethanol switching/download verified
 

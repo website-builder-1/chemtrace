@@ -6,7 +6,7 @@ import jsPDF from 'jspdf';
 import type { PipelineResults } from '@/types/chemtrace';
 import { generateInvoiceData, downloadReagentsCSV } from '@/lib/exportUtils';
 import { formatCurrency, symbol, type Currency } from '@/lib/currency';
-import { useSupplierCatalog, enrichReagent } from '@/lib/stepMaterials';
+import { useSupplierCatalog, procurementRows } from '@/lib/stepMaterials';
 import SectionLabel from './SectionLabel';
 
 export default function InvoicePanel({ results, currency }: { results: PipelineResults; currency: Currency }) {
@@ -14,7 +14,7 @@ export default function InvoicePanel({ results, currency }: { results: PipelineR
   const recommended = results.routes.find(r => r.id === results.recommendedRouteId);
   const [showInvoice, setShowInvoice] = useState(false);
   if (!recommended) return null;
-  const rec = { ...recommended, reagentProcurement: recommended.reagentProcurement.map(r => enrichReagent(r, catalog)) };
+  const rec = { ...recommended, reagentProcurement: procurementRows(recommended.reagentProcurement, catalog) };
   const rawInvoice = generateInvoiceData(rec, results.batchSizeMg, currency);
   // Drop placeholder rows like "none" that aren't real reagents.
   const invoice = { ...rawInvoice, items: rawInvoice.items.filter(i => !/^(none|n\/a|-|–)?$/i.test(i.reagent.trim())) };
