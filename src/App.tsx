@@ -18,6 +18,7 @@ const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 const Welcome = lazy(() => import("./pages/Welcome.tsx"));
 import RequireAuth from "./components/site/RequireAuth";
 import { PageMeta } from "./components/site/PageMeta";
+import { CookieConsent } from "./components/site/CookieConsent";
 
 const PRIVATE_DESCRIPTION = "Private Chemtraceit client area. Sign in with the account provided by your Chemtraceit contact.";
 const SITE_TITLE = "Chemtraceit — Synthesis route planning, sourcing & risk";
@@ -37,6 +38,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <CookieConsent />
         <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<Landing />} />

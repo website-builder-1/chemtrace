@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BrandLogo } from '@/components/site/BrandLogo';
 import { CompanyDetails } from '@/components/site/CompanyDetails';
+import { CookieSettingsLink } from '@/components/site/CookieConsent';
 import { Link, NavLink } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { useRoles } from '@/hooks/useRoles';
@@ -69,6 +70,7 @@ export function SiteFooter() {
           <Link to="/team">Meet the team</Link>
           <Link to="/terms">Terms of Use</Link>
           <Link to="/privacy">Privacy notice</Link>
+          <CookieSettingsLink className="text-left" />
           <Link to="/auth">Client sign in</Link>
         </div>
       </div>

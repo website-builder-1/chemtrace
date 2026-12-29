@@ -4,6 +4,7 @@ import { BrandHero } from '@/components/site/BrandLogo';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { CookieSettingsLink } from '@/components/site/CookieConsent';
 
 export default function Auth() {
   const navigate = useNavigate();
@@ -62,7 +63,7 @@ export default function Auth() {
         </div>
 
         <p className="font-body text-xs text-center mt-4" style={{ color: 'hsl(var(--ct-muted))' }}>
-          Use of Chemtraceit is subject to the <Link to="/terms" className="underline" style={{ color: 'hsl(var(--ct-teal))' }}>Terms of Use and Confidentiality Agreement</Link>. Read our <Link to="/privacy" className="underline" style={{ color: 'hsl(var(--ct-teal))' }}>privacy notice</Link>.
+          Use of Chemtraceit is subject to the <Link to="/terms" className="underline" style={{ color: 'hsl(var(--ct-teal))' }}>Terms of Use and Confidentiality Agreement</Link>. Read our <Link to="/privacy" className="underline" style={{ color: 'hsl(var(--ct-teal))' }}>privacy notice</Link>. <CookieSettingsLink className="underline" style={{ color: 'hsl(var(--ct-teal))' }} />.
         </p>
       </div>
     </div>

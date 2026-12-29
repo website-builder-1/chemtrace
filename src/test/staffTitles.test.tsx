@@ -38,7 +38,7 @@ describe('CHE-55: staff route titles before access is checked', () => {
     window.history.pushState({}, '', path);
     render(<HelmetProvider><App /></HelmetProvider>);
 
-    await screen.findByRole('heading', { name: /^404$/ });
+    await screen.findByRole('heading', { name: /^404$/, hidden: true }); // the first-visit cookie question covers the page
     await waitFor(() => expect(document.title).toBe(NORMAL_TITLE));
     expect(document.title).not.toContain(sensitiveName);
   });
