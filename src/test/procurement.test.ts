@@ -42,7 +42,7 @@ describe('reagent procurement rows', () => {
   });
   it('accepts grade words, splits combined entries, and drops duplicates and "none"', () => {
     expect(rows([r('conc. H2SO4')])[0].cas).toBe('7664-93-9');
-    expect(rows([r('PdCl2(PPh3)2 / HCl')]).map(x => [x.name, x.supplier])).toEqual([['PdCl2(PPh3)2', 'Not in catalogue'], ['HCl', 'Sigma-Aldrich (Merck)']]);
+    expect(rows([r('PdCl2(PPh3)2 / HCl')]).map(x => [x.name, x.supplier])).toEqual([['PdCl2(PPh3)2', 'Not in catalogue'], ['hydrochloric acid', 'Sigma-Aldrich (Merck)']]);
     expect(rows([r('CC(=O)OC(C)=O', 'CC(=O)OC(C)=O'), r('acetic anhydride'), r('none')]).map(x => x.name)).toEqual(['acetic anhydride']);
   });
   it('does not call reagents unlisted while the catalogue is loading or failed to load', () => {

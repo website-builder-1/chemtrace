@@ -7,7 +7,8 @@ import { fmt, type Currency } from '@/lib/currency';
 import { computeGreenMetrics, ratingColor } from '@/lib/greenChem';
 import { searchLiterature, buildQuery, type Citation } from '@/lib/literature';
 import SectionLabel from './SectionLabel';
-import { materialsForStep, useSupplierCatalog, priceLabel, catalogPrice } from '@/lib/stepMaterials';
+import { materialsForStep, useSupplierCatalog, priceLabel, catalogPrice, procurementRows } from '@/lib/stepMaterials';
+import { routeReagents } from '@/lib/invoice';
 
 const statusStyle = (s: string) => {
   if (s === 'APPROVED') return { color: 'hsl(var(--ct-status-green))', icon: '✓' };
@@ -228,7 +229,7 @@ export default function TopRouteCard({ route, molecule, currency }: TopRouteCard
 
         {/* Reagents */}
         <div className="font-mono-data uppercase text-[0.58rem] tracking-wider mb-1" style={{ color: 'hsl(var(--ct-muted))' }}>REAGENTS</div>
-        <p className="font-body text-sm mb-4" style={{ color: 'hsl(var(--ct-ink))' }}>{route.reagents.join(', ')}</p>
+        <p className="font-body text-sm mb-4" style={{ color: 'hsl(var(--ct-ink))' }}>{procurementRows(routeReagents(route), catalog).map(r => r.name).join(', ')}</p>
 
         {/* Static curated citation, kept as historical reference */}
         <div className="p-3 rounded-r-[2px] mb-3" style={{ backgroundColor: 'hsl(var(--ct-paper2))', borderLeft: '3px solid hsl(var(--ct-amber))' }}>

@@ -3,11 +3,11 @@ import { supabase } from '@/integrations/supabase/client';
 import type { ReactionConditions, RouteStep } from '@/types/chemtrace';
 import { supplierSearchUrl } from './supplierLinks';
 import { formatCurrency, type Currency } from './currency';
-import { cheapestFirst, enrichReagents, normName, resolveMaterial, type CatalogProduct, type CatalogState } from './procurement';
+import { cheapestFirst, enrichReagents, identify, isPlaceholder, resolveMaterial, type CatalogProduct, type CatalogState } from './procurement';
 
 export { priceLabel, priceStatus } from './procurement';
 export type { CatalogProduct } from './procurement';
-export interface StepMaterial { name: string; role: string; offers: CatalogProduct[]; fallbackUrl: string }
+export interface StepMaterial { name: string; role: string; offers: CatalogProduct[]; fallbackUrl: string; key: string }
 
 const SELECT = 'id, material_key, aliases, product_name, smiles, cas, pack_size, price, currency, product_url, price_note, price_source, updated_at, price_checked_at, auto_status, suppliers(name, country)';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,9 +61,8 @@ function startingMaterials(step: RouteStep, earlierProducts: Set<string>, cat: C
   const lhs = step.reactionSmiles?.split('>>')[0];
   if (!lhs) return [];
   return lhs.split('.').filter(s => s && !earlierProducts.has(s)).map(smi => {
-    const offers = cat.filter(p => p.smiles === smi);
-    const name = offers[0]?.material_key ?? smi;
-    return { name, role: 'Starting material', offers: cheapestFirst(offers), fallbackUrl: supplierSearchUrl(name) };
+    const m = identify(smi, cat, smi);
+    return { name: m.label, key: m.key, role: 'Starting material', offers: cheapestFirst(m.offers), fallbackUrl: supplierSearchUrl(m.label) };
   });
 }
 
@@ -83,13 +82,13 @@ export function materialsForStep(c: ReactionConditions | undefined, cat: Catalog
     split(c.reagents).forEach(n => items.push([n, 'Reagent']));
     split(c.catalyst).forEach(n => items.push([n, 'Catalyst']));
     if (c.solvent) items.push([c.solvent, 'Solvent']);
-    items.forEach(([entry, role]) => resolveMaterial(entry, cat).forEach(({ name, offers }) =>
-      out.push({ name, role, offers: cheapestFirst(offers), fallbackUrl: supplierSearchUrl(name) })));
+    items.forEach(([entry, role]) => resolveMaterial(entry, cat).forEach(m =>
+      out.push({ name: m.label, key: m.key, role, offers: cheapestFirst(m.offers), fallbackUrl: supplierSearchUrl(m.label) })));
   }
   const seen = new Set<string>();
   return out.filter(m => {
-    const k = m.offers[0]?.material_key ?? normName(m.name);
-    if (seen.has(k) || /^(none|neat|n\/a|—|-)?$/.test(normName(m.name))) return false;
-    seen.add(k); return true;
+    // The same substance is listed once per step, however the route wrote it; placeholders never.
+    if (seen.has(m.key) || isPlaceholder(m.name)) return false;
+    seen.add(m.key); return true;
   });
 }

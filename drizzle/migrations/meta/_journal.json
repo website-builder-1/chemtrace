@@ -57,6 +57,13 @@
       "when": 1790543851171,
       "tag": "0007_supplier_live_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798582620349,
+      "tag": "0008_create_invoices",
+      "breakpoints": true
     }
   ]
 }

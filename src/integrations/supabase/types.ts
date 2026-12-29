@@ -249,6 +249,55 @@ export type Database = {
         }
         Relationships: []
       }
+      invoices: {
+        Row: {
+          batch_size_mg: number
+          content_hash: string
+          created_at: string
+          currency: string
+          id: string
+          invoice_number: string
+          lines: NonNullable<Json>
+          location: string
+          molecule_name: string
+          request_key: string
+          route_name: string
+          totals: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_size_mg: number
+          content_hash: string
+          created_at?: string
+          currency: string
+          id?: string
+          invoice_number: string
+          lines: NonNullable<Json>
+          location: string
+          molecule_name: string
+          request_key: string
+          route_name: string
+          totals: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          batch_size_mg?: number
+          content_hash?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          invoice_number?: string
+          lines?: NonNullable<Json>
+          location?: string
+          molecule_name?: string
+          request_key?: string
+          route_name?: string
+          totals?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: []
+      }
       literature_chunks: {
         Row: {
           chunk_index: number

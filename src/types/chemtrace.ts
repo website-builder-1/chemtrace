@@ -60,6 +60,12 @@ export interface ReagentInfo {
   unitPrice?: number;
   packSize?: string;
   priceCurrency?: 'GBP' | 'USD' | 'EUR';
+  /** Route steps that use this substance, and as what (set when procurement lines are built). */
+  usedIn?: { step: number; role: string }[];
+  /** Every way the route wrote this substance; all are merged into this one line. */
+  listedAs?: string[];
+  /** Supplier catalogue pack the price comes from. */
+  productId?: string;
 }
 
 export interface SynthesisRoute {

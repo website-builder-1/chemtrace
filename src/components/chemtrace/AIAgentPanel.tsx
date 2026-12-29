@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { isPlaceholder } from '@/lib/procurement';
 import { supabase } from '@/integrations/supabase/client';
 import { useState, useEffect, useRef } from 'react';
 import type { PipelineResults, ChatMessage } from '@/types/chemtrace';
@@ -32,7 +33,7 @@ export default function AIAgentPanel({ results, currency }: Props) {
   const buildContext = () => {
     const rec = results.routes.find(r => r.id === results.recommendedRouteId);
     if (!rec) return '';
-    return `Selected currency: ${currency}. Express any new monetary amounts in ${currency}; older messages may use their original currency. Conversion rates are indicative, not live. Molecule: ${results.molecule.name} (${results.molecule.smiles}), MW: ${results.molecule.mw}, Location: ${results.location}. Recommended route: ${rec.name} (${rec.status}, yield ${rec.yieldPercent}%, ${fmt(rec.costPerGram, currency)}/g). Steps: ${rec.steps.map(s => `${s.number}. ${s.description}`).join(' | ')}. Reagents: ${rec.reagents.join(', ')}. ${results.routes.length} total routes evaluated.`;
+    return `Selected currency: ${currency}. Express any new monetary amounts in ${currency}; older messages may use their original currency. Conversion rates are indicative, not live. Molecule: ${results.molecule.name} (${results.molecule.smiles}), MW: ${results.molecule.mw}, Location: ${results.location}. Recommended route: ${rec.name} (${rec.status}, yield ${rec.yieldPercent}%, ${fmt(rec.costPerGram, currency)}/g). Steps: ${rec.steps.map(s => `${s.number}. ${s.description}`).join(' | ')}. Reagents: ${rec.reagents.filter(x => !isPlaceholder(x)).join(', ')}. ${results.routes.length} total routes evaluated.`;
   };
 
   const streamResponse = async (userMessages: ChatMessage[]) => {

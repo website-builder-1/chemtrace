@@ -5,6 +5,7 @@ import type {
   RiskLevel,
   RouteStep,
 } from '@/types/chemtrace';
+import { isPlaceholder } from './procurement';
 
 export interface RetrosynthesisResponse {
   valid: boolean;
@@ -88,11 +89,11 @@ export function adaptEngineRoutes(
     const reagents = new Set<string>();
     r.steps.forEach(s => {
       if (s.conditions?.reagents) {
-        s.conditions.reagents.split(/[,;]/).map(x => x.trim()).filter(Boolean)
+        s.conditions.reagents.split(/[,;]/).map(x => x.trim()).filter(x => !isPlaceholder(x))
           .forEach(x => reagents.add(x));
       }
-      if (s.conditions?.catalyst) reagents.add(s.conditions.catalyst);
-      if (s.conditions?.solvent) reagents.add(s.conditions.solvent);
+      // "none", blank or "-" is not a substance and never enters the reagent list.
+      [s.conditions?.catalyst, s.conditions?.solvent].forEach(x => { if (!isPlaceholder(x)) reagents.add(x!.trim()); });
     });
     const reagentList = [...structures, ...reagents];
     const costPerGram = +(mw * 0.08 + 5 + (r.steps.length * 1.5)).toFixed(2);

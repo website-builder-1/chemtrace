@@ -60,7 +60,7 @@ BATCH MATERIAL COST ESTIMATE (materials consumed, not whole supplier packs): ${f
 SYNTHESIS STEPS:
 ${rec.steps.map(s => `  ${s.number}. ${s.description}`).join('\n')}
 
-REAGENTS: ${rec.reagents.join(', ')}
+REAGENTS: ${rec.reagentProcurement.map(r => r.name).join(', ')}
 
 LITERATURE: ${rec.citation}
 

@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { isPlaceholder } from '@/lib/procurement';
 import { useState } from 'react';
 import type { PipelineResults } from '@/types/chemtrace';
 import Markdown from '@/components/chemtrace/Markdown';
@@ -25,7 +26,7 @@ export default function ProtocolGenerator({ results }: { results: PipelineResult
         },
         body: JSON.stringify({
           messages: [{ role: 'user', content: prompt }],
-          context: `Molecule: ${results.molecule.name}, SMILES: ${results.molecule.smiles}. Route: ${rec.name}. Steps: ${rec.steps.map(s => `${s.number}. ${s.description}`).join(' | ')}. Reagents: ${rec.reagents.join(', ')}.`,
+          context: `Molecule: ${results.molecule.name}, SMILES: ${results.molecule.smiles}. Route: ${rec.name}. Steps: ${rec.steps.map(s => `${s.number}. ${s.description}`).join(' | ')}. Reagents: ${rec.reagents.filter(x => !isPlaceholder(x)).join(', ')}.`,
           type: 'protocol',
         }),
       });

@@ -45,17 +45,17 @@ describe('CHE-43: 500 mg ibuprofen, UK production, GBP', () => {
     expect(invoice.batch).toEqual({ sizeMg: 500, materialCost: 13, costPerGram: 26 });
   });
 
-  it('pack purchase total: whole supplier packs cost £374.80 before tax, separate from the batch estimate', () => {
-    expect(invoice.subtotal).toBe(374.8);
+  it('pack purchase total: whole supplier packs cost £420.47 before tax, separate from the batch estimate', () => {
+    expect(invoice.subtotal).toBe(420.47);
     expect(invoice.items.every(i => i.qty === 1)).toBe(true);
     expect(invoice.subtotal).toBeGreaterThan(invoice.batch.materialCost);
-    expect(invoice.grandTotal).toBe(449.76);
+    expect(invoice.grandTotal).toBe(504.56);
     expect(OVERBUY_NOTE).toMatch(/fixed pack sizes/);
     expect(OVERBUY_NOTE).toMatch(/whole packs/);
   });
 
   it('tax basis: UK production applies 20% UK VAT to the pack purchase and names the jurisdiction', () => {
-    expect(invoice.tax).toMatchObject({ jurisdiction: 'United Kingdom', name: 'VAT', rate: 0.2, amount: 74.96 });
+    expect(invoice.tax).toMatchObject({ jurisdiction: 'United Kingdom', name: 'VAT', rate: 0.2, amount: 84.09 });
     expect(invoice.tax.basis).toMatch(/UK standard-rate VAT of 20%/);
   });
 
@@ -64,7 +64,7 @@ describe('CHE-43: 500 mg ibuprofen, UK production, GBP', () => {
     expect(us.tax).toMatchObject({ jurisdiction: 'United States', rate: null, amount: null });
     expect(us.tax.basis).toMatch(/no VAT/);
     expect(us.grandTotal).toBe(us.subtotal);
-    expect(us.grandTotal).toBe(374.8);
+    expect(us.grandTotal).toBe(420.47);
   });
 
   it('tax is applied only where one national rate exists', () => {
@@ -80,11 +80,12 @@ describe('CHE-43: 500 mg ibuprofen, UK production, GBP', () => {
     expect(invoice.items.map(i => [i.reagent, i.supplier, i.packSize, i.unitPrice])).toEqual([
       ['isobutylbenzene', 'TCI Chemicals', '500 mL', 53.54],
       ['acetic anhydride', 'TCI Chemicals', '500 mL', 37.8],
-      ['HF', 'Sigma-Aldrich (Merck)', '500 mL', 94.49],
-      ['H2', 'Linde / BOC', 'Cylinder', null],
-      ['Raney Ni', 'Sigma-Aldrich (Merck)', '100 g', 114.17],
-      ['CO', 'Linde / BOC', 'Cylinder', null],
-      ['PdCl2(PPh3)2 / HCl', 'Strem Chemicals', '1 g', 74.8],
+      ['hydrofluoric acid', 'Sigma-Aldrich (Merck)', '500 mL', 94.49],
+      ['hydrogen', 'Linde / BOC', 'Cylinder', null],
+      ['raney nickel', 'Sigma-Aldrich (Merck)', '100 g', 114.17],
+      ['carbon monoxide', 'Linde / BOC', 'Cylinder', null],
+      ['palladium catalyst', 'Strem Chemicals', '1 g', 74.8],
+      ['hydrochloric acid', 'Sigma-Aldrich (Merck)', '500 mL', 45.67],
     ]);
     expect(invoice.unpricedCount).toBe(2);
   });
@@ -95,7 +96,7 @@ describe('CHE-43: 500 mg ibuprofen, UK production, GBP', () => {
     expect(text).not.toContain('67-56-1');
     // Even if the catalogue lost its carbon monoxide entry, "CO" must not fall back to methanol.
     const without = build('UK', 'GBP', catalogue.filter(c => c.material_key !== 'carbon monoxide'));
-    const co = without.items.find(i => i.reagent === 'CO');
+    const co = without.items.find(i => i.reagent === 'carbon monoxide');
     expect(co).toMatchObject({ supplier: 'Not in catalogue', unitPrice: null });
     expect(JSON.stringify(without.items).toLowerCase()).not.toContain('methanol');
   });
@@ -105,6 +106,6 @@ describe('CHE-43: 500 mg ibuprofen, UK production, GBP', () => {
     const stray = { ...route.reagentProcurement[0], name: 'methanol', smiles: 'CO' };
     const lines = routeReagents({ ...route, reagentProcurement: [...route.reagentProcurement, stray] });
     expect(lines.map(l => l.name)).not.toContain('methanol');
-    expect(lines).toHaveLength(route.reagentProcurement.filter(r => r.name !== 'none').length);
+    expect(lines).toHaveLength(route.reagentProcurement.length);
   });
 });
