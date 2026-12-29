@@ -23,6 +23,7 @@ export type Database = {
           notes: string | null
           secret_name: string
         }
+        ComputedFields: never
         Insert: {
           base_url: string
           enabled?: boolean
@@ -44,21 +45,22 @@ export type Database = {
       benchmark_cases: {
         Row: {
           category: string
-          expected: Json
+          expected: NonNullable<Json>
           id: string
           notes: string | null
           question: string
         }
+        ComputedFields: never
         Insert: {
           category: string
-          expected: Json
+          expected: NonNullable<Json>
           id: string
           notes?: string | null
           question: string
         }
         Update: {
           category?: string
-          expected?: Json
+          expected?: NonNullable<Json>
           id?: string
           notes?: string | null
           question?: string
@@ -70,22 +72,23 @@ export type Database = {
           created_at: string
           engine_version: string | null
           id: string
-          results: Json
-          summary: Json
+          results: NonNullable<Json>
+          summary: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           engine_version?: string | null
           id?: string
-          results: Json
-          summary: Json
+          results: NonNullable<Json>
+          summary: NonNullable<Json>
         }
         Update: {
           created_at?: string
           engine_version?: string | null
           id?: string
-          results?: Json
-          summary?: Json
+          results?: NonNullable<Json>
+          summary?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -95,6 +98,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -112,6 +116,7 @@ export type Database = {
           compound_id: string
           synonym: string
         }
+        ComputedFields: never
         Insert: {
           compound_id: string
           synonym: string
@@ -139,11 +144,12 @@ export type Database = {
           inchikey: string | null
           mw: number | null
           name: string | null
-          properties: Json
+          properties: NonNullable<Json>
           pubchem_cid: number | null
           source: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           canonical_smiles: string
           formula?: string | null
@@ -152,7 +158,7 @@ export type Database = {
           inchikey?: string | null
           mw?: number | null
           name?: string | null
-          properties?: Json
+          properties?: NonNullable<Json>
           pubchem_cid?: number | null
           source?: string
           updated_at?: string
@@ -165,7 +171,7 @@ export type Database = {
           inchikey?: string | null
           mw?: number | null
           name?: string | null
-          properties?: Json
+          properties?: NonNullable<Json>
           pubchem_cid?: number | null
           source?: string
           updated_at?: string
@@ -185,6 +191,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           answer: string
           correction?: string | null
@@ -221,6 +228,7 @@ export type Database = {
           to_id: string
           to_type: string
         }
+        ComputedFields: never
         Insert: {
           from_id: string
           from_type: string
@@ -251,6 +259,7 @@ export type Database = {
           id: string
           tsv: unknown
         }
+        ComputedFields: never
         Insert: {
           chunk_index: number
           content: string
@@ -258,7 +267,7 @@ export type Database = {
           embed_model?: string | null
           embedding?: string | null
           id?: string
-          tsv?: unknown
+          tsv?: never
         }
         Update: {
           chunk_index?: number
@@ -267,7 +276,7 @@ export type Database = {
           embed_model?: string | null
           embedding?: string | null
           id?: string
-          tsv?: unknown
+          tsv?: never
         }
         Relationships: [
           {
@@ -293,6 +302,7 @@ export type Database = {
           url: string | null
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           abstract?: string | null
           created_at?: string
@@ -329,6 +339,7 @@ export type Database = {
           provider_id: string
           task: string
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean
           model: string
@@ -366,6 +377,7 @@ export type Database = {
           terms_signed_name: string | null
           terms_version: string | null
         }
+        ComputedFields: never
         Insert: {
           company?: string | null
           created_at?: string
@@ -397,16 +409,17 @@ export type Database = {
           created_at: string
           id: string
           item_type: string
-          payload: Json
+          payload: NonNullable<Json>
           project_id: string
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           item_type: string
-          payload?: Json
+          payload?: NonNullable<Json>
           project_id: string
           title: string
           user_id: string
@@ -415,7 +428,7 @@ export type Database = {
           created_at?: string
           id?: string
           item_type?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           project_id?: string
           title?: string
           user_id?: string
@@ -438,6 +451,7 @@ export type Database = {
           notes: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -460,6 +474,7 @@ export type Database = {
           created_at: string
           id: number
         }
+        ComputedFields: never
         Insert: {
           client_key: string
           created_at?: string
@@ -487,6 +502,7 @@ export type Database = {
           time: string | null
           yield_percent: number | null
         }
+        ComputedFields: never
         Insert: {
           atmosphere?: string | null
           catalyst?: string | null
@@ -532,6 +548,7 @@ export type Database = {
           role: string
           smiles: string
         }
+        ComputedFields: never
         Insert: {
           name?: string | null
           reaction_id: string
@@ -566,6 +583,7 @@ export type Database = {
           reaction_smiles: string
           source: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           doi?: string | null
@@ -604,6 +622,7 @@ export type Database = {
           task: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           client_key?: string | null
           created_at?: string
@@ -638,15 +657,16 @@ export type Database = {
           created_at: string
           engine: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           canonical_smiles: string
           created_at?: string
           engine?: string
           id?: string
-          payload: Json
+          payload: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -654,7 +674,7 @@ export type Database = {
           created_at?: string
           engine?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -667,9 +687,10 @@ export type Database = {
           location: string
           molecule_name: string
           recommended_route_name: string
-          results: Json
+          results: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           batch_size_mg: number
           created_at?: string
@@ -677,7 +698,7 @@ export type Database = {
           location: string
           molecule_name: string
           recommended_route_name: string
-          results: Json
+          results: NonNullable<Json>
           user_id: string
         }
         Update: {
@@ -687,7 +708,7 @@ export type Database = {
           location?: string
           molecule_name?: string
           recommended_route_name?: string
-          results?: Json
+          results?: NonNullable<Json>
           user_id?: string
         }
         Relationships: []
@@ -696,17 +717,18 @@ export type Database = {
         Row: {
           cache_key: string
           created_at: string
-          payload: Json
+          payload: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           cache_key: string
           created_at?: string
-          payload: Json
+          payload: NonNullable<Json>
         }
         Update: {
           cache_key?: string
           created_at?: string
-          payload?: Json
+          payload?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -721,6 +743,7 @@ export type Database = {
           product_id: string
           source: string
         }
+        ComputedFields: never
         Insert: {
           changed_at?: string
           changed_by?: string | null
@@ -774,6 +797,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           aliases?: string[]
           auto_price?: number | null
@@ -836,6 +860,7 @@ export type Database = {
           name: string
           website: string
         }
+        ComputedFields: never
         Insert: {
           country: string
           id: string
@@ -861,6 +886,7 @@ export type Database = {
           user_id: string
           version: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           signed_at?: string
@@ -885,6 +911,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -902,6 +929,7 @@ export type Database = {
           title_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           title_id: string
           user_id: string
@@ -930,6 +958,7 @@ export type Database = {
           subject: string
           validated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -957,16 +986,17 @@ export type Database = {
           created_at: string
           id: string
           references_text: string | null
-          routes: Json
+          routes: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           canonical_smiles: string
           common_name: string
           created_at?: string
           id?: string
           references_text?: string | null
-          routes: Json
+          routes: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -975,7 +1005,7 @@ export type Database = {
           created_at?: string
           id?: string
           references_text?: string | null
-          routes?: Json
+          routes?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -1009,7 +1039,10 @@ export type Database = {
           score: number
         }[]
       }
-      mark_password_changed: { Args: never; Returns: undefined }
+      mark_password_changed: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user" | "client"
