@@ -83,7 +83,7 @@ export default function Landing() {
             Chemtraceit combines route planning, reagent sourcing and geopolitical risk checks, so chemists can move from idea to bench faster.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/app" className="font-mono-data text-sm px-6 py-3 rounded-[3px]" style={{ backgroundColor: 'hsl(var(--ct-teal))', color: 'hsl(var(--ct-paper))' }}>Try Chemtraceit →</Link>
+            <Link to="/request-access" className="font-mono-data text-sm px-6 py-3 rounded-[3px]" style={{ backgroundColor: 'hsl(var(--ct-teal))', color: 'hsl(var(--ct-paper))' }}>Try Chemtraceit →</Link>
             <a href="#how" className="font-mono-data text-sm px-6 py-3 rounded-[3px] border" style={{ borderColor: 'hsl(var(--ct-teal))', color: 'hsl(var(--ct-teal))' }}>How it works</a>
           </div>
           <div className="grid md:grid-cols-3 gap-4 mt-14">

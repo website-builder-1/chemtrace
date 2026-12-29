@@ -29,6 +29,7 @@ export default function Privacy() {
             <div className="space-y-3">
               <p>Chemtraceit collects account details, including your name, email address, organisation and role, together with sign-in activity and a record of your acceptance of the Agreement.</p>
               <p>When you use the platform, it stores your searches and questions, saved synthesis runs and research answers, feedback, and usage records used to operate and secure the service.</p>
+              <p>If you ask for access through our <Link to="/request-access" className="underline" style={{ color: 'hsl(var(--ct-teal))' }}>request access</Link> form, we store the name, work email, company and intended use you give us. We use them only to review the request, and we do not add you to a mailing list.</p>
               <p>These app records are stored in Chemtraceit's Lovable Cloud database. Lovable Cloud also provides the sign-in service. Contact <a href="mailto:admin@chemtraceit.com" className="underline" style={{ color: 'hsl(var(--ct-teal))' }}>admin@chemtraceit.com</a> with questions or requests about your data.</p>
             </div>
           </section>

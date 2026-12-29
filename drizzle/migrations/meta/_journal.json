@@ -71,6 +71,20 @@
       "when": 1798586231979,
       "tag": "0009_che50_role_isolation",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798588340747,
+      "tag": "0010_che56_access_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798588467255,
+      "tag": "0011_che56_access_requests_grants",
+      "breakpoints": true
     }
   ]
 }

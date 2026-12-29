@@ -7,10 +7,11 @@ import { toast } from 'sonner';
 import NotFound from './NotFound';
 import { PageMeta } from '@/components/site/PageMeta';
 import PeopleTab from '@/components/site/PeopleTab';
+import RequestsTab from '@/components/site/RequestsTab';
 import { Btn, Card, Tabs, inputCls, inputStyle, muted, ink } from '@/components/site/StaffUI';
 
 interface Title { id: string; name: string }
-type Tab = 'staff' | 'titles' | 'benchmark' | 'log';
+type Tab = 'staff' | 'requests' | 'titles' | 'benchmark' | 'log';
 
 
 export default function Admin() {
@@ -41,8 +42,9 @@ function AdminInner() {
       <main className="flex-1 max-w-6xl mx-auto px-5 py-12 w-full">
         <div className="font-mono-data text-xs uppercase tracking-[0.2em]" style={{ color: 'hsl(var(--ct-teal))' }}>Admin</div>
         <h1 className="font-serif-display text-3xl sm:text-4xl mt-2" style={ink}>Control panel</h1>
-        <Tabs<Tab> tabs={[['staff', 'People'], ['titles', 'Titles'], ['benchmark', 'Accuracy benchmark'], ['log', 'Usage log']]} value={tab} onChange={setTab} />
+        <Tabs<Tab> tabs={[['staff', 'People'], ['requests', 'Requests'], ['titles', 'Titles'], ['benchmark', 'Accuracy benchmark'], ['log', 'Usage log']]} value={tab} onChange={setTab} />
         {tab === 'staff' && <PeopleTab isAdmin />}
+        {tab === 'requests' && <RequestsTab />}
         {tab === 'titles' && <TitlesTab titles={titles} reload={load} />}
         {tab === 'benchmark' && <Card><p className="font-body text-sm" style={muted}>Run the fixed chemistry test set and compare scores.</p><div className="mt-3"><Link to="/admin/benchmark"><Btn>Open benchmark →</Btn></Link></div></Card>}
         {tab === 'log' && <LogTab />}

@@ -21,7 +21,8 @@ export function SiteHeader() {
     ...(isAdmin || isModerator ? [{ to: '/moderator', label: 'Moderator' }] : []),
     ...(isAdmin ? [{ to: '/admin', label: 'Admin' }] : []),
   ];
-  const all = [...links.filter(l => l.to !== '/research' || hasAccess), ...staff];
+  const guest = userId ? [] : [{ to: '/request-access', label: 'Request access' }];
+  const all = [...links.filter(l => l.to !== '/research' || hasAccess), ...staff, ...guest];
   const cta = userId ? { to: '/app', label: 'Open tool →' } : { to: '/auth', label: 'Sign in →' };
   const signOut = async () => { await supabase.auth.signOut(); window.location.href = '/'; };
   return (
@@ -72,6 +73,7 @@ export function SiteFooter() {
           <Link to="/privacy">Privacy notice</Link>
           <CookieSettingsLink className="text-left" />
           <Link to="/auth">Client sign in</Link>
+          <Link to="/request-access">Request access</Link>
         </div>
       </div>
       <div className="max-w-6xl mx-auto px-5 pb-4 text-center">

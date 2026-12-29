@@ -14,6 +14,43 @@ export type Database = {
   }
   public: {
     Tables: {
+      access_requests: {
+        Row: {
+          company: string
+          created_at: string
+          email: string
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          name: string
+          purpose: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          company: string
+          created_at?: string
+          email: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          name: string
+          purpose: string
+          status?: string
+        }
+        Update: {
+          company?: string
+          created_at?: string
+          email?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          name?: string
+          purpose?: string
+          status?: string
+        }
+        Relationships: []
+      }
       ai_providers: {
         Row: {
           base_url: string

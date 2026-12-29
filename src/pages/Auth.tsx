@@ -38,7 +38,7 @@ export default function Auth() {
         <div className="bg-card border rounded-[3px] p-5 sm:p-6" style={{ borderColor: 'hsl(var(--ct-border))' }}>
           <h2 className="font-serif-display text-lg mb-1" style={{ color: 'hsl(var(--ct-ink))' }}>Sign in</h2>
           <p className="font-body text-sm mb-4" style={{ color: 'hsl(var(--ct-muted))' }}>
-            Chemtraceit is invite-only. Accounts are issued by Chemtraceit. Contact <a href="mailto:admin@chemtraceit.com" className="underline" style={{ color: 'hsl(var(--ct-teal))' }}>admin@chemtraceit.com</a> for access.
+            Chemtraceit is invite-only. Accounts are issued by Chemtraceit. No account yet? <Link to="/request-access" className="underline" style={{ color: 'hsl(var(--ct-teal))' }}>Request access</Link>, or contact <a href="mailto:admin@chemtraceit.com" className="underline" style={{ color: 'hsl(var(--ct-teal))' }}>admin@chemtraceit.com</a>.
           </p>
           {noAccess && <p className="font-body text-sm mb-4" style={{ color: 'hsl(var(--ct-status-red))' }}>Your account doesn't have platform access yet. Please contact admin@chemtraceit.com.</p>}
 
