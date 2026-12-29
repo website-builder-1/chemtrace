@@ -5,6 +5,7 @@ import { SiteHeader, SiteFooter } from '@/components/site/SiteChrome';
 import { useRoles } from '@/hooks/useRoles';
 import { toast } from 'sonner';
 import NotFound from './NotFound';
+import { PageMeta } from '@/components/site/PageMeta';
 import PeopleTab from '@/components/site/PeopleTab';
 import { Btn, Card, Tabs, inputCls, inputStyle, muted, ink } from '@/components/site/StaffUI';
 
@@ -16,7 +17,12 @@ export default function Admin() {
   const { loading, isAdmin } = useRoles();
   if (loading) return null;
   if (!isAdmin) return <NotFound />;
-  return <AdminInner />;
+  return (
+    <>
+      <PageMeta noindex title="Admin control panel — Chemtraceit" description="Private Chemtraceit client area. Sign in with the account provided by your Chemtraceit contact." path="/admin" />
+      <AdminInner />
+    </>
+  );
 }
 
 function AdminInner() {

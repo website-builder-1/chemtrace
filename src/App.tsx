@@ -17,8 +17,12 @@ const Welcome = lazy(() => import("./pages/Welcome.tsx"));
 import RequireAuth from "./components/site/RequireAuth";
 import { PageMeta } from "./components/site/PageMeta";
 
-const Private = ({ title, path }: { title: string; path: string }) => (
-  <PageMeta noindex title={`${title} — Chemtraceit`} description="Private Chemtraceit client area. Sign in with the account provided by your Chemtraceit contact." path={path} />
+const PRIVATE_DESCRIPTION = "Private Chemtraceit client area. Sign in with the account provided by your Chemtraceit contact.";
+const SITE_TITLE = "Chemtraceit — Synthesis route planning, sourcing & risk";
+
+// Staff routes use the normal site title until their page confirms the visitor's role.
+const Private = ({ title, path }: { title?: string; path: string }) => (
+  <PageMeta noindex title={title ? `${title} — Chemtraceit` : SITE_TITLE} description={PRIVATE_DESCRIPTION} path={path} />
 );
 
 const PageFallback = () => <div className="min-h-screen bg-background" aria-busy="true" />;
@@ -38,10 +42,10 @@ const App = () => (
           <Route path="/team" element={<Team />} />
           <Route path="/research" element={<><Private title="Ask a chemistry question" path="/research" /><RequireAuth><Research /></RequireAuth></>} />
           <Route path="/welcome" element={<><Private title="Account setup" path="/welcome" /><Welcome /></>} />
-          <Route path="/benchmark" element={<><Private title="Accuracy benchmark" path="/benchmark" /><Benchmark /></>} />
-          <Route path="/admin" element={<><Private title="Admin control panel" path="/admin" /><Admin /></>} />
-          <Route path="/admin/benchmark" element={<><Private title="Accuracy benchmark" path="/admin/benchmark" /><Benchmark /></>} />
-          <Route path="/moderator" element={<><Private title="Moderator review desk" path="/moderator" /><Moderator /></>} />
+          <Route path="/benchmark" element={<><Private path="/benchmark" /><Benchmark /></>} />
+          <Route path="/admin" element={<><Private path="/admin" /><Admin /></>} />
+          <Route path="/admin/benchmark" element={<><Private path="/admin/benchmark" /><Benchmark /></>} />
+          <Route path="/moderator" element={<><Private path="/moderator" /><Moderator /></>} />
           <Route path="/auth" element={<><Private title="Client sign in" path="/auth" /><Auth /></>} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<><Private title="Page not found" path="/404" /><NotFound /></>} />

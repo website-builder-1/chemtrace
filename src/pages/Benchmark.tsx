@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { SiteHeader, SiteFooter } from '@/components/site/SiteChrome';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import NotFound from './NotFound';
+import { PageMeta } from '@/components/site/PageMeta';
 
 interface Run { id: string; created_at: string; engine_version: string | null; summary: Record<string, number | null>; results: Array<{ id: string; category: string; pass: boolean; detail: string; ms: number }> }
 
@@ -15,6 +17,7 @@ const METRICS: Array<[string, string, boolean?]> = [
 
 export default function Benchmark() {
   const [allowed, setAllowed] = useState<boolean | null>(null);
+  const location = useLocation();
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -25,7 +28,12 @@ export default function Benchmark() {
   }, []);
   if (allowed === null) return null;
   if (!allowed) return <NotFound />;
-  return <BenchmarkInner />;
+  return (
+    <>
+      <PageMeta noindex title="Accuracy benchmark — Chemtraceit" description="Private Chemtraceit client area. Sign in with the account provided by your Chemtraceit contact." path={location.pathname} />
+      <BenchmarkInner />
+    </>
+  );
 }
 
 function BenchmarkInner() {

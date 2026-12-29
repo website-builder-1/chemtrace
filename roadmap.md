@@ -1,6 +1,7 @@
 # Chemtraceit roadmap — Chemical Intelligence Engine
 
 - [x] CHE-50: role isolation verified against the live backend as a client, a moderator, a disabled moderator and without sign-in (84 attempts, all refused after fixes); closed the forced-password-change shortcut, disabled staff lose access at once, account permissions moved into one tested rule set, moderator form takes its role choices from the server's rules; 13 rule and form tests pass
+- [x] CHE-55: staff routes (/admin, /moderator, /benchmark, /admin/benchmark) show the normal site title before access checks; staff-specific titles render only after authorisation; 4 logged-out regression tests and browser checks pass
 - [ ] Disabled accounts: the tools (`_shared/access.ts`) and the supplier price refresh read roles without the disabled flag, so a disabled account with a session opened earlier may keep using them for up to an hour (user decision, outside CHE-50)
 - [ ] Moderators can read every account's profile, role and saved runs, including admins' (needed by their People and Saved runs tabs today); narrowing it to clients is a decision
 - [x] CHE-46: route commentary is given only the displayed route steps, metrics and catalogue prices; sentences that contradict the panel are removed with the panel's value, unbacked ones are marked unverified, cut-off answers say so and offer Continue; 21 regression tests on the reviewed ibuprofen case pass; checked signed-in on ibuprofen (live answers and a simulated cut-off)

@@ -4,6 +4,7 @@ import { SiteHeader, SiteFooter } from '@/components/site/SiteChrome';
 import { useRoles } from '@/hooks/useRoles';
 import { toast } from 'sonner';
 import NotFound from './NotFound';
+import { PageMeta } from '@/components/site/PageMeta';
 import PeopleTab from '@/components/site/PeopleTab';
 import { priceLabel } from '@/lib/procurement';
 import { Btn, Card, Tabs, inputCls, inputStyle, muted, ink } from '@/components/site/StaffUI';
@@ -16,7 +17,9 @@ export default function Moderator() {
   if (loading) return null;
   if (!isAdmin && !isModerator) return <NotFound />;
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'hsl(var(--ct-paper))' }}>
+    <>
+      <PageMeta noindex title="Moderator review desk — Chemtraceit" description="Private Chemtraceit client area. Sign in with the account provided by your Chemtraceit contact." path="/moderator" />
+      <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'hsl(var(--ct-paper))' }}>
       <SiteHeader />
       <main className="flex-1 max-w-6xl mx-auto px-5 py-12 w-full">
         <div className="font-mono-data text-xs uppercase tracking-[0.2em]" style={{ color: 'hsl(var(--ct-teal))' }}>Moderator</div>
@@ -29,7 +32,8 @@ export default function Moderator() {
         {tab === 'runs' && <RunsTab />}
       </main>
       <SiteFooter />
-    </div>
+      </div>
+    </>
   );
 }
 
