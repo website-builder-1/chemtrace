@@ -1,5 +1,7 @@
 # Chemtraceit roadmap — Chemical Intelligence Engine
 
+- [x] CHE-45: research Q&A recognises chemicals without the analysis model, retrieves literature by keywords when meaning-based search is down, shows which claims each source backs, says plainly when nothing was retrieved or a model fell back; 23 regression tests pass; checked live on paracetamol, industrial ibuprofen and an unknown compound
+- [ ] Hugging Face account is out of credits (402): meaning-based literature search and the backup AI models are off, so literature is matched by keywords only and includes loosely related papers. Needs credits added or another provider (user decision)
 - [x] CHE-44: one procurement/invoice line per substance (names, formulas, aliases and structures merge; combined entries split; placeholders dropped), each line traced to its route step and supplier pack; invoices saved with a database-issued number that stays the same on reopen; 12 regression tests pass; checked signed-in on 500 mg ibuprofen (UK, reload, USA, PDF)
 - [ ] Entries written as alternatives ("A or B") are listed and charged as both; needs a rule for choosing one (user decision)
 - [x] CHE-43: invoice shows batch material cost and whole-pack purchase cost separately with the over-buy explanation; tax by production location with jurisdiction and basis (no VAT for USA); lines only from the selected route; 8 regression tests on 500 mg ibuprofen UK/GBP pass; checked signed-in for UK and USA, screen and PDF

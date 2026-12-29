@@ -72,13 +72,7 @@ export async function embed(texts: string[]): Promise<{ vectors: number[][]; mod
   return null;
 }
 
-export function extractJson(raw: string): any {
-  const cleaned = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
-  try { return JSON.parse(cleaned); } catch { /* */ }
-  const s = cleaned.indexOf("{"), e = cleaned.lastIndexOf("}");
-  if (s >= 0 && e > s) { try { return JSON.parse(cleaned.slice(s, e + 1)); } catch { /* */ } }
-  return null;
-}
+export { extractJson } from "./json.ts";
 
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

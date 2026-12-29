@@ -7,9 +7,9 @@ import { EvidenceBadge, toEvidenceLevel } from '@/components/chemtrace/EvidenceB
 import { toast } from 'sonner';
 import { Loader2, ExternalLink, BookmarkPlus, ChevronDown, ThumbsUp, ThumbsDown } from 'lucide-react';
 
-interface Evidence { id: string; kind: string; title: string; source: string; year?: number; url?: string; excerpt: string }
-interface Claim { text: string; label: string; evidence: string[] }
-interface Result { tier?: string; answer: string; claims: Claim[]; evidence: Evidence[]; trace?: string[]; model?: string; blocked?: boolean; latency_ms?: number }
+import { claimsBySource, backingLabel, type ResearchEvidence as Evidence, type ResearchClaim as Claim, type ResearchNotice as Notice } from '@/lib/research';
+
+interface Result { tier?: string; status?: 'answered' | 'sources_only' | 'no_sources'; answer: string; claims: Claim[]; evidence: Evidence[]; notices?: Notice[]; trace?: string[]; model?: string | null; blocked?: boolean; latency_ms?: number }
 
 
 const muted = { color: 'hsl(var(--ct-muted))' };
@@ -67,11 +67,12 @@ export default function Research() {
     if (!proj) return;
     const { error } = await supabase.from('project_items').insert({
       project_id: proj.id, user_id: userId, item_type: 'answer', title: asked.slice(0, 120),
-      payload: { answer: res.answer, claims: res.claims, evidence: res.evidence } as never,
+      payload: { answer: res.answer, claims: res.claims, evidence: res.evidence, notices: res.notices ?? [], status: res.status } as never,
     });
     if (error) toast.error(error.message); else toast.success('Saved to "My research".');
   }
 
+  const backs = res ? claimsBySource(res.claims, res.evidence) : {};
   const counts = res?.claims.reduce<Record<string, number>>((a, c) => { const k = toEvidenceLevel(c.label); a[k] = (a[k] ?? 0) + 1; return a; }, {}) ?? {};
 
   return (
@@ -123,8 +124,13 @@ export default function Research() {
                 {res.tier && <span className="font-mono-data text-[0.6rem] uppercase tracking-wider" style={muted}>Depth: {res.tier}</span>}
                 {Object.entries(counts).map(([k, n]) => <span key={k} className="inline-flex items-center gap-1"><EvidenceBadge level={k as never} /><span className="font-mono-data text-[0.6rem]" style={muted}>×{n}</span></span>)}
               </div>
+              {(res.notices ?? []).length > 0 && (
+                <ul role="status" className="mb-4 p-3 rounded-[3px] space-y-1 font-body text-sm" style={{ backgroundColor: 'hsl(var(--ct-review-bg))', borderLeft: '3px solid hsl(var(--ct-status-gold))', color: 'hsl(var(--ct-ink))' }}>
+                  {(res.notices ?? []).map(n => <li key={n.code} data-notice={n.code}>{n.message}</li>)}
+                </ul>
+              )}
               <div className="max-w-none font-body" style={ink}><Markdown>{res.answer}</Markdown></div>
-              {!res.blocked && userId && (
+              {!res.blocked && res.status !== 'no_sources' && userId && (
                 <button onClick={saveToProject} className="mt-4 inline-flex items-center gap-1 font-mono-data text-[0.65rem] uppercase" style={{ color: 'hsl(var(--ct-teal))' }}>
                   <BookmarkPlus className="w-3.5 h-3.5" /> Save to my research
                 </button>
@@ -138,11 +144,18 @@ export default function Research() {
                   {res.claims.map((c, i) => (
                     <li key={i} className="bg-card border rounded-[3px] p-3 flex flex-col sm:flex-row sm:items-start gap-2" style={{ borderColor: 'hsl(var(--ct-border))' }}>
                       <EvidenceBadge level={toEvidenceLevel(c.label)} className="shrink-0" />
-                      <span className="font-body text-sm flex-1" style={ink}>{c.text}</span>
-                      {c.evidence.length > 0 && <span className="font-mono-data text-[0.65rem]" style={muted}>{c.evidence.map(e => `[${e}]`).join(' ')}</span>}
+                      <span className="font-body text-sm flex-1" style={ink}><span className="font-mono-data text-xs mr-2" style={muted}>{i + 1}.</span>{c.text}</span>
+                      <span className="font-mono-data text-[0.65rem] shrink-0" style={muted}>{c.evidence.length > 0 ? `Backed by ${c.evidence.map(e => `[${e}]`).join(' ')}` : 'No source'}</span>
                     </li>
                   ))}
                 </ul>
+              </section>
+            )}
+
+            {!res.blocked && res.evidence.length === 0 && (
+              <section className="bg-card border rounded-[3px] p-4" style={{ borderColor: 'hsl(var(--ct-border))' }}>
+                <h2 className="font-mono-data text-xs uppercase tracking-wider" style={muted}>Sources (0)</h2>
+                <p className="font-body text-sm mt-2" style={ink}>No sources were retrieved, so nothing above is backed by evidence.</p>
               </section>
             )}
 
@@ -156,6 +169,7 @@ export default function Research() {
                       <span style={ink}>{e.title}</span>
                       <span className="font-mono-data text-[0.65rem] ml-2" style={muted}>{e.kind} · {e.source}{e.year ? ` · ${e.year}` : ''}</span>
                       {e.url && <a href={e.url} target="_blank" rel="noreferrer" className="inline-flex ml-2 align-middle" style={{ color: 'hsl(var(--ct-teal))' }}><ExternalLink className="w-3 h-3" /></a>}
+                      <p className="font-mono-data text-[0.65rem] mt-1" style={{ color: backs[e.id]?.length ? 'hsl(var(--ct-teal))' : 'hsl(var(--ct-muted))' }}>{backingLabel(backs[e.id] ?? [])}</p>
                       <p className="text-xs mt-1 line-clamp-3" style={muted}>{e.excerpt}</p>
                     </li>
                   ))}
