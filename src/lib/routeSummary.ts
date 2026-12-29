@@ -2,7 +2,7 @@
 // A route's free-text note may describe the route, but it never supplies a metric figure: yield, atom
 // economy, PMI and E-factor are printed only from the structured metrics the panel shows, each with its
 // own label, so one metric can never be reported under another's name.
-import type { MoleculeData, SynthesisRoute } from '@/types/chemtrace';
+import type { MoleculeData, PipelineResults, SynthesisRoute } from '@/types/chemtrace';
 import { computeGreenMetrics } from './greenChem';
 
 const TERM = '(?:atom[\\s-]econom(?:y|ies)|yields?|E[\\s-]?factor|PMI|process mass intensity)';
@@ -37,4 +37,9 @@ export function routeSummary(route: SynthesisRoute, molecule: Pick<MoleculeData,
   const note = noteWithoutFigures(route.decisionReason);
   const lead = note ? `${/[.!?]$/.test(note) ? note : `${note}.`} ` : '';
   return `${lead}Estimated yield ${m.yieldPercent}%; estimated atom economy ${m.atomEconomyPct}%.`;
+}
+
+/** A saved run reopened on screen: its route notes follow the same rule; the saved record itself is not changed. */
+export function withCleanNotes(results: PipelineResults): PipelineResults {
+  return { ...results, routes: results.routes.map(r => ({ ...r, decisionReason: noteWithoutFigures(r.decisionReason) })) };
 }

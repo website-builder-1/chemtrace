@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 import { adaptEngineRoutes } from '@/lib/retrosynthesis';
 import { computeGreenMetrics } from '@/lib/greenChem';
-import { noteWithoutFigures, routeSummary, summaryMetrics } from '@/lib/routeSummary';
+import { noteWithoutFigures, routeSummary, summaryMetrics, withCleanNotes } from '@/lib/routeSummary';
 import { croBriefText } from '@/lib/exportUtils';
 import { checkCommentary, commentaryFacts, factSheet } from '@/lib/commentary';
 import type { PipelineResults } from '@/types/chemtrace';
@@ -77,6 +77,15 @@ describe('CHE-47: 500 mg ibuprofen, route summary against the structured panel',
     expect(brief).toContain('ESTIMATED YIELD: 77%\nESTIMATED ATOM ECONOMY: 22.3%');
     expect(brief).toContain(`DECISION: ${summary}`);
     expect(brief).not.toMatch(/77\s*%\s*atom economy/i);
+  });
+
+  it('a run saved before this fix shows the corrected note when it is reopened', () => {
+    const saved = { molecule, location: 'UK', batchSizeMg: 500, routes: [{ ...route, decisionReason: STORED_NOTE }], recommendedRouteId: route.id } as PipelineResults;
+    const shown = withCleanNotes(saved);
+    expect(shown.routes[0].decisionReason).toBe('Industrial route (Presidential Green Chemistry Award 1997).');
+    expect(routeSummary(shown.routes[0], molecule)).toBe(summary);
+    // The saved record is left as it was.
+    expect(saved.routes[0].decisionReason).toBe(STORED_NOTE);
   });
 
   it('the AI commentary gets the same summary and may not call 77% the atom economy', () => {

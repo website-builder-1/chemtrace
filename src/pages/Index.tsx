@@ -13,6 +13,7 @@ import { runRetrosynthesis, looksLikeSmiles, adaptEngineRoutes } from '@/lib/ret
 import { CURRENCIES, type Currency } from '@/lib/currency';
 import ResultsView from '@/components/chemtrace/ResultsView';
 import RunsDialog from '@/components/chemtrace/RunsDialog';
+import { withCleanNotes } from '@/lib/routeSummary';
 import ControlledSubstanceDialog from '@/components/chemtrace/ControlledSubstanceDialog';
 import { screenSubstance, type ScreeningResult } from '@/lib/controlledSubstances';
 import PagesMenu from '@/components/site/PagesMenu';
@@ -409,7 +410,7 @@ export default function Index() {
       <RunsDialog
         open={runsOpen}
         onClose={() => setRunsOpen(false)}
-        onLoadRun={r => setResults(r)}
+        onLoadRun={r => setResults(withCleanNotes(r))}
       />
 
       {screening && (
