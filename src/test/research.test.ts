@@ -93,7 +93,7 @@ describe('CHE-45: only what the question names is looked up', () => {
     expect(r.trace.join(' | ')).toMatch(/ignored names not in the question: isobutylphenylpropionic acid, paracetamol/);
   });
   it('an unknown compound name must still appear in any published source that is used', async () => {
-    const literature = vi.fn(async () => ({ sources: [], semantic: true }));
+    const literature = vi.fn<Deps['literature']>(async () => ({ sources: [], semantic: true }));
     const r = await answerQuestion({ question: 'How is zorbanium tetrafluoroquinolate made?' }, deps({ analyse: async () => { throw new Error('down'); }, literature }));
     expect(literature.mock.calls[0][0].entities).toEqual(['zorbanium tetrafluoroquinolate']);
     expect(r.status).toBe('no_sources');
