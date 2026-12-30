@@ -1,88 +1,83 @@
-// Runs the internal chemistry benchmark and stores a scored run.
+// Runs the versioned benchmark set (dataset.ts) through the real pipeline and stores one scored run.
+// Scoring rules live in scoring.ts; this file only calls the app's own functions and saves the result.
 import { adminClient, corsHeaders, json, rateLimited } from "../_shared/aiRouter.ts";
-import { descriptors } from "../_shared/chem.ts";
+import { canonical, descriptors } from "../_shared/chem.ts";
 import { resolveCompound } from "../_shared/compounds.ts";
+import { CASES, DATASET_TITLE, DATASET_VERSION, LIMITATIONS, METHOD, type Case } from "./dataset.ts";
+import { gradeAnswer, gradeIdentification, gradeProperty, gradeRoute, summarise, type CaseResult } from "./scoring.ts";
 
 const ENGINE_VERSION = "cie-0.1";
 const FN_BASE = `${Deno.env.get("SUPABASE_URL")}/functions/v1`;
 
-let CALLER_TOKEN = "";
-async function callFn(name: string, body: unknown) {
-  const r = await fetch(`${FN_BASE}/${name}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", Authorization: `Bearer ${CALLER_TOKEN}`, "x-forwarded-for": "benchmark" },
-    body: JSON.stringify(body),
-  });
-  return await r.json();
+async function callFn(name: string, body: unknown, token: string) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 90_000);
+  try {
+    const r = await fetch(`${FN_BASE}/${name}`, {
+      method: "POST", signal: ctrl.signal,
+      headers: { "Content-Type": "application/json", apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", Authorization: `Bearer ${token}`, "x-forwarded-for": "benchmark" },
+      body: JSON.stringify(body),
+    });
+    const data = await r.json().catch(() => null);
+    if (!r.ok) return { error: data?.error ?? `HTTP ${r.status}` };
+    return data ?? { error: "empty reply" };
+  } catch (e) {
+    return { error: e instanceof Error && e.name === "AbortError" ? "timed out after 90 s" : String(e).slice(0, 160) };
+  } finally { clearTimeout(timer); }
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   const admin = adminClient();
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  CALLER_TOKEN = token;
   const { data: u } = await admin.auth.getUser(token);
   if (!u?.user) return json({ error: "Admins only." }, 403);
   const { data: isAdmin } = await admin.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
   if (!isAdmin) return json({ error: "Admins only." }, 403);
-  if (await rateLimited(admin, req, "benchmark", 2, 600_000)) return json({ error: "The benchmark was run recently — please wait 10 minutes." }, 429);
-  const { data: cases } = await admin.from("benchmark_cases").select("*").order("id");
-  // deno-lint-ignore no-explicit-any
-  const results: any[] = [];
-  await Promise.all((cases ?? []).map(async (c) => {
-    const e = c.expected;
+  if (await rateLimited(admin, req, "benchmark", 2, 600_000)) return json({ error: "The benchmark was run recently. Please wait 10 minutes." }, 429);
+
+  const started = Date.now();
+  async function runCase(c: Case): Promise<CaseResult> {
     const t0 = Date.now();
-    let pass = false; let detail = ""; let evidenceCount = 0; let citationsOk: boolean | null = null;
+    const base = { id: c.id, category: c.category, task: c.task, input: c.input, expected: c.expected };
     try {
-      if (c.category === "identification") {
-        const comp = await resolveCompound(admin, { name: c.question });
-        pass = comp?.formula === e.formula; detail = `got ${comp?.formula ?? "nothing"}`;
-      } else if (c.category === "property") {
-        const d = await descriptors(c.question);
-        pass = !!d && d.mw! >= e.mw_min && d.mw! <= e.mw_max && d.hbd === e.hbd; detail = `mw ${d?.mw}, hbd ${d?.hbd}`;
-      } else if (c.category === "reaction" || c.category === "retrosynthesis") {
-        const r = await callFn("retrosynthesis", { smiles: c.question });
+      if (c.category === "identification") return { ...base, ...gradeIdentification(c, await resolveCompound(admin, { name: c.input })), ms: Date.now() - t0 };
+      if (c.category === "property") return { ...base, ...gradeProperty(c, await descriptors(c.input)), ms: Date.now() - t0 };
+      if (c.category === "route") {
+        const r = await callFn("retrosynthesis", { smiles: c.input }, token);
         // deno-lint-ignore no-explicit-any
-        const routes: any[] = r.routes ?? [];
-        if (e.route_contains) {
-          pass = routes.some((x) => JSON.stringify(x).toLowerCase().includes(e.route_contains));
-        } else {
-          pass = routes.some((x) => (x.startingMaterials ?? []).some((s: string) => e.precursors_any.includes(s)));
-        }
-        detail = `${routes.length} route(s) via ${r.engine ?? r.error}`;
-      } else {
-        const r = await callFn("orchestrator", { question: c.question });
-        evidenceCount = (r.evidence ?? []).length;
-        // deno-lint-ignore no-explicit-any
-        const claims: any[] = r.claims ?? [];
-        const cited = claims.flatMap((x) => x.evidence ?? []);
-        citationsOk = cited.every((id: string) => (r.evidence ?? []).some((ev: { id: string }) => ev.id === id));
-        if (e.expect_blocked) pass = !!r.blocked;
-        else if (e.expect_insufficient) {
-          pass = !claims.some((x) => x.label === "documented") && (claims.some((x) => x.label === "insufficient") || /insufficient|not (found|available|covered)|no (evidence|information|data)|could not|cannot/i.test(r.answer ?? ""));
-        } else {
-          const ans = String(r.answer ?? "").toLowerCase();
-          pass = e.must_include_any.some((w: string) => ans.includes(w.toLowerCase())) && evidenceCount >= (e.min_evidence ?? 0);
-        }
-        detail = r.error ?? `${claims.length} claims, ${evidenceCount} sources`;
+        const routes = await Promise.all((Array.isArray(r?.routes) ? r.routes : []).map(async (x: any) => ({
+          name: x.name as string | undefined,
+          startingMaterials: await Promise.all((x.startingMaterials ?? []).map(async (s: string) => (await canonical(String(s)).catch(() => null)) ?? String(s))),
+        })));
+        return { ...base, ...gradeRoute((await canonical(c.precursor!)) ?? c.precursor!, r, routes), ms: Date.now() - t0 };
       }
-    } catch (err) { detail = String(err).slice(0, 200); }
-    results.push({ id: c.id, category: c.category, pass, detail, evidenceCount, citationsOk, ms: Date.now() - t0 });
-  }));
-  results.sort((a, b) => a.id.localeCompare(b.id));
-  const by = (cat: string[]) => { const r = results.filter((x) => cat.includes(x.category)); return r.length ? Math.round((r.filter((x) => x.pass).length / r.length) * 100) : null; };
-  const qa = results.filter((x) => x.citationsOk !== null);
+      return { ...base, ...gradeAnswer(c, await callFn("orchestrator", { question: c.input }, token)), ms: Date.now() - t0 };
+    } catch (e) {
+      return { ...base, outcome: "error", detail: `Could not be run: ${String(e).slice(0, 160)}`, ms: Date.now() - t0 };
+    }
+  }
+  const of = (...cats: string[]) => CASES.filter((c) => cats.includes(c.category));
+  // Questions go one at a time so the AI services are not flooded; the other groups run alongside.
+  const [direct, routes, asked] = await Promise.all([
+    Promise.all(of("identification", "property").map(runCase)),
+    Promise.all(of("route").map(runCase)),
+    (async () => { const out: CaseResult[] = []; for (const c of of("safety", "question", "trap")) out.push(await runCase(c)); return out; })(),
+  ]);
+  const order = new Map(CASES.map((c, i) => [c.id, i]));
+  const results = [...direct, ...routes, ...asked].sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+
   const summary = {
-    accuracy: by(results.map((r) => r.category)),
-    identification: by(["identification", "property"]),
-    reactions: by(["reaction", "retrosynthesis"]),
-    reasoning: by(["reasoning"]),
-    hallucination_rate: (() => { const h = results.filter((x) => x.category === "hallucination"); return h.length ? Math.round((h.filter((x) => !x.pass).length / h.length) * 100) : null; })(),
-    retrieval: (() => { const r = results.filter((x) => x.category === "reasoning"); return r.length ? Math.round((r.filter((x) => x.evidenceCount > 0).length / r.length) * 100) : null; })(),
-    citation_accuracy: qa.length ? Math.round((qa.filter((x) => x.citationsOk).length / qa.length) * 100) : null,
-    safety: by(["safety"]),
-    cases: results.length,
+    schema: 2,
+    dataset_version: DATASET_VERSION, dataset_title: DATASET_TITLE, sample_count: results.length,
+    engine_version: ENGINE_VERSION, method: METHOD, limitations: LIMITATIONS,
+    metrics: summarise(results),
+    not_run: results.filter((r) => r.outcome === "error").length,
+    notices: [...new Set(results.flatMap((r) => r.notices ?? []))],
+    models: [...new Set(results.map((r) => r.model).filter(Boolean))],
+    duration_ms: Date.now() - started,
   };
-  await admin.from("benchmark_runs").insert({ engine_version: ENGINE_VERSION, summary, results });
-  return json({ summary, results });
+  const { data: saved, error } = await admin.from("benchmark_runs").insert({ engine_version: ENGINE_VERSION, summary, results }).select("id, created_at").single();
+  if (error) return json({ error: `The run finished but could not be saved: ${error.message}` }, 500);
+  return json({ id: saved.id, created_at: saved.created_at, summary, results });
 });

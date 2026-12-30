@@ -1,4 +1,6 @@
 # Chemtraceit roadmap — Chemical Intelligence Engine
+- [x] CHE-48: Accuracy benchmark has a versioned set (v0.1, 24 cases) with hand-fixed reference answers; first real run on 30 Dec 2026 saved and shown with method, per-figure scoring, limits and per-case results; failed service calls are "not run", never scored; figures without scored cases show "Not measured in this run"; saved runs readable by admins only; 15 scoring tests pass
+- [ ] Benchmark v0.1 is too small and too easy to say much (common compounds, one run per case); a larger set with novel targets, condition/yield checks and human-reviewed citation support is still to do (replaces "grow benchmark to ~50 cases")
 - [x] CHE-58: the build now writes real HTML (title, description, headings, body text) for /, /team, /request-access, /terms and /privacy, each with its own canonical link and share image; sign-in, tool and staff pages get an empty noindex page; sitemap, page build and tests share one route list; /research stays private (owner confirmed); 137 tests pass; built pages checked with JavaScript off and on
 - [ ] After the next publish, check that the live host serves each page's own HTML file at /team, /request-access, /terms and /privacy (today it answers every such address with the home shell; only / is certain). If it does not, server rendering needs the TanStack Start upgrade (user decision)
 - [ ] About 1 MB of JavaScript still loads on public pages (shared with the tool); not reduced in CHE-58
@@ -36,7 +38,7 @@
 - [x] Stage 5 — Projects (save answers), feedback buttons, validated facts, benchmark page
 - [x] Groq key added and set as primary AI service
 - [x] Moderator review screen for feedback → checked facts
-- [ ] Grow benchmark from 21 to ~50 cases; bulk-import open reaction data (USPTO/ORD)
+- [ ] Bulk-import open reaction data (USPTO/ORD)
 - [ ] Optional hosted multi-step retrosynthesis (AiZynthFinder on HF Space)
 - [x] Admin/Moderator logins and pages
 - [x] Invite-only access, client accounts, first-login password + terms signing, people search
