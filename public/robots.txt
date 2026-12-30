@@ -1,4 +1,4 @@
-# Chemtraceit — public pages (Home, Team) are open to search engines.
+# Chemtraceit — public pages (Home, Team, Request access, Terms, Privacy) are open to search engines.
 # The platform itself is invite-only; tool and staff pages are never crawlable.
 
 User-agent: Googlebot

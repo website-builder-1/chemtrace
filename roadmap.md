@@ -1,4 +1,7 @@
 # Chemtraceit roadmap — Chemical Intelligence Engine
+- [x] CHE-58: the build now writes real HTML (title, description, headings, body text) for /, /team, /request-access, /terms and /privacy, each with its own canonical link and share image; sign-in, tool and staff pages get an empty noindex page; sitemap, page build and tests share one route list; /research stays private (owner confirmed); 137 tests pass; built pages checked with JavaScript off and on
+- [ ] After the next publish, check that the live host serves each page's own HTML file at /team, /request-access, /terms and /privacy (today it answers every such address with the home shell; only / is certain). If it does not, server rendering needs the TanStack Start upgrade (user decision)
+- [ ] About 1 MB of JavaScript still loads on public pages (shared with the tool); not reduced in CHE-58
 
 - [x] CHE-50: role isolation verified against the live backend as a client, a moderator, a disabled moderator and without sign-in (84 attempts, all refused after fixes); closed the forced-password-change shortcut, disabled staff lose access at once, account permissions moved into one tested rule set, moderator form takes its role choices from the server's rules; 13 rule and form tests pass
 - [x] CHE-55: staff routes (/admin, /moderator, /benchmark, /admin/benchmark) show the normal site title before access checks; staff-specific titles render only after authorisation; 4 logged-out regression tests and browser checks pass

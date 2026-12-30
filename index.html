@@ -92,6 +92,18 @@
 </head>
   <body>
     <div id="root"></div>
+    <script>
+      // The host serves this file for any address without a file of its own. If it holds
+      // another page's built content, drop that content so the app renders the right page.
+      (function () {
+        var root = document.getElementById("root");
+        var path = location.pathname.replace(/\/+$/, "") || "/";
+        if (root.firstChild && root.getAttribute("data-prerendered") !== path) {
+          root.innerHTML = "";
+          root.removeAttribute("data-prerendered");
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

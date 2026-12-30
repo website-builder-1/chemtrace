@@ -2,6 +2,7 @@
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { describe, expect, it } from "vitest";
+import { PRIVATE_ROUTES, PUBLIC_PATHS, SHARE_IMAGES } from "@/content/routes";
 
 const root = resolve(__dirname, "../..");
 const read = (p: string) => readFileSync(resolve(root, p), "utf8");
@@ -22,6 +23,36 @@ describe("sitemap.xml", () => {
 
   it("has no invented lastmod dates", () => {
     expect(sitemap).not.toContain("<lastmod>");
+  });
+});
+
+describe("route lists", () => {
+  const sitemap = read("public/sitemap.xml");
+  const robots = read("public/robots.txt");
+
+  it("lists every public page in the sitemap and nothing else", () => {
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toEqual(PUBLIC_PATHS.map((p) => `https://chemtraceit.com${p}`));
+  });
+
+  it("keeps every sign-in, tool and staff page out of the sitemap and blocked in robots.txt", () => {
+    const wildcard = robots.split("User-agent: *")[1] ?? "";
+    const blocked = [...wildcard.matchAll(/Disallow: (\S+)/g)].map((m) => m[1]);
+    for (const { path } of PRIVATE_ROUTES) {
+      expect(PUBLIC_PATHS as readonly string[]).not.toContain(path);
+      expect(sitemap).not.toContain(`https://chemtraceit.com${path}<`);
+      expect(blocked.some((prefix) => path.startsWith(prefix))).toBe(true);
+    }
+  });
+
+  it("treats /research as private", () => {
+    expect(PRIVATE_ROUTES.map((r) => r.path)).toContain("/research");
+  });
+
+  it("gives each public page its own share image file", () => {
+    const files = PUBLIC_PATHS.map((p) => SHARE_IMAGES[p].file);
+    expect(new Set(files).size).toBe(PUBLIC_PATHS.length);
+    for (const file of files) expect(() => readFileSync(resolve(root, `public${file}`))).not.toThrow();
   });
 });
 
