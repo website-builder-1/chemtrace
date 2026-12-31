@@ -19,7 +19,7 @@ export default function ResultsView({ results, currency }: { results: PipelineRe
     <div className="space-y-0">
       <MoleculeIdentityBar results={results} />
       <HR />
-      <TopRouteCard route={rec} molecule={results.molecule} currency={currency} />
+      <TopRouteCard route={rec} molecule={results.molecule} currency={currency} preferredRegions={results.regulatory.preferredRegions} />
       <HR />
       <SupplyChainSection results={results} currency={currency} />
       <HR />

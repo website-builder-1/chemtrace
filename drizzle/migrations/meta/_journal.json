@@ -92,6 +92,13 @@
       "when": 1798589763422,
       "tag": "0012_che48_benchmark_runs_admin_read",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798680072004,
+      "tag": "0013_che21_supplier_ranking",
+      "breakpoints": true
     }
   ]
 }

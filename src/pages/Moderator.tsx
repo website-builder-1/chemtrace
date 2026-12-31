@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { SiteHeader, SiteFooter } from '@/components/site/SiteChrome';
 import { useRoles } from '@/hooks/useRoles';
@@ -112,7 +112,7 @@ function FactsTab({ userId }: { userId: string }) {
   );
 }
 
-interface Sp { id: string; supplier_id: string; material_key: string; product_name: string; pack_size: string; price: number | null; currency: string; product_url: string; price_source: string; auto_status: string | null; updated_at: string; price_checked_at: string | null; manual_override: boolean }
+interface Sp { id: string; supplier_id: string; material_key: string; product_name: string; pack_size: string; price: number | null; currency: string; product_url: string; price_source: string; auto_status: string | null; updated_at: string; price_checked_at: string | null; manual_override: boolean; lead_time_days: number | null }
 interface RefreshResult { id: string; material: string; supplier: string; outcome: string; status: string; price: number | null; currency: string | null }
 interface RefreshReport { checked: number; succeeded: number; updated: number; blocked: number; not_found: number; no_price: number; unreachable: number; checked_at: string; results: RefreshResult[] }
 
@@ -129,7 +129,15 @@ function SuppliersTab() {
   const [checking, setChecking] = useState(false);
   const [report, setReport] = useState<RefreshReport | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const load = () => supabase.from('supplier_products').select('id, supplier_id, material_key, product_name, pack_size, price, currency, product_url, price_source, auto_status, updated_at, price_checked_at, manual_override').order('material_key').then(({ data }) => setRows(data ?? []));
+  // Lead time is saved on its own, so entering one never relabels the price as staff-checked.
+  const savedLead = useRef<Record<string, number | null>>({});
+  const saveLead = async (r: Sp) => {
+    if ((savedLead.current[r.id] ?? null) === r.lead_time_days) return;
+    const { error } = await supabase.from('supplier_products').update({ lead_time_days: r.lead_time_days }).eq('id', r.id);
+    if (error) toast.error(error.message);
+    else { savedLead.current[r.id] = r.lead_time_days; toast.success(r.lead_time_days == null ? 'Lead time cleared. Clients see it as unknown.' : 'Lead time saved.'); }
+  };
+  const load = () => supabase.from('supplier_products').select('id, supplier_id, material_key, product_name, pack_size, price, currency, product_url, price_source, auto_status, updated_at, price_checked_at, manual_override, lead_time_days').order('material_key').then(({ data }) => { savedLead.current = Object.fromEntries((data ?? []).map(r => [r.id, r.lead_time_days])); setRows(data ?? []); });
   useEffect(() => { load(); }, []);
   const save = async (r: Sp) => {
     const { data: u } = await supabase.auth.getUser();
@@ -155,7 +163,7 @@ function SuppliersTab() {
         <input className={inputCls} style={inputStyle} placeholder="Search material or supplier" value={q} onChange={e => setQ(e.target.value)} />
         <Btn onClick={refresh} disabled={checking}>{checking ? 'Refreshing…' : 'Refresh prices'}</Btn>
       </div>
-      <p className="font-body text-xs mt-2" style={muted}>Refresh prices asks each supplier's page for its current price, as the automatic check does every day. When a supplier blocks the request, the previous price is kept with the date it was last checked and is never shown as live. A price you save here is marked "Staff-checked" and a refresh will not overwrite it.</p>
+      <p className="font-body text-xs mt-2" style={muted}>Refresh prices asks each supplier's page for its current price, as the automatic check does every day. When a supplier blocks the request, the previous price is kept with the date it was last checked and is never shown as live. A price you save here is marked "Staff-checked" and a refresh will not overwrite it. Lead time saves when you leave its box; leave it empty when the supplier's lead time is not known.</p>
       {failure && <p role="alert" className="font-body text-sm mt-3" style={{ color: 'hsl(var(--ct-status-red))' }}>{failure}</p>}
       {report && (
         <div className="mt-3 p-3 rounded-[3px]" style={{ backgroundColor: 'hsl(var(--ct-paper2))', border: '1px solid hsl(var(--ct-border))' }} data-testid="refresh-report">
@@ -181,7 +189,7 @@ function SuppliersTab() {
       )}
       <div className="overflow-x-auto mt-3">
         <table className="w-full text-xs font-body">
-          <thead><tr className="font-mono-data text-[0.6rem] uppercase text-left" style={muted}><th className="p-2">Material</th><th className="p-2">Supplier</th><th className="p-2">Product</th><th className="p-2">Pack</th><th className="p-2">Price</th><th className="p-2">Cur.</th><th className="p-2">Link</th><th className="p-2">Status</th><th /></tr></thead>
+          <thead><tr className="font-mono-data text-[0.6rem] uppercase text-left" style={muted}><th className="p-2">Material</th><th className="p-2">Supplier</th><th className="p-2">Product</th><th className="p-2">Pack</th><th className="p-2">Price</th><th className="p-2">Cur.</th><th className="p-2">Lead (days)</th><th className="p-2">Link</th><th className="p-2">Status</th><th /></tr></thead>
           <tbody>{shown.map(r => (
             <tr key={r.id} className="border-t" style={{ borderColor: 'hsl(var(--ct-border))' }}>
               <td className="p-2 font-mono-data">{r.material_key}</td>
@@ -190,6 +198,7 @@ function SuppliersTab() {
               <td className="p-1 w-24"><input className={inputCls} style={inputStyle} value={r.pack_size} onChange={e => upd(r.id, { pack_size: e.target.value })} /></td>
               <td className="p-1 w-24"><input className={inputCls} style={inputStyle} type="number" step="0.01" value={r.price ?? ''} onChange={e => upd(r.id, { price: e.target.value === '' ? null : Number(e.target.value) })} /></td>
               <td className="p-1 w-20"><select className={inputCls} style={inputStyle} value={r.currency} onChange={e => upd(r.id, { currency: e.target.value })}><option>USD</option><option>GBP</option><option>EUR</option></select></td>
+              <td className="p-1 w-20"><input className={inputCls} style={inputStyle} type="number" min="0" step="1" placeholder="Unknown" aria-label={`Lead time in days for ${r.material_key} from ${r.supplier_id}`} value={r.lead_time_days ?? ''} onChange={e => upd(r.id, { lead_time_days: e.target.value === '' || Number(e.target.value) < 0 ? null : Math.round(Number(e.target.value)) })} onBlur={() => saveLead(r)} /></td>
               <td className="p-1"><input className={inputCls} style={inputStyle} value={r.product_url} onChange={e => upd(r.id, { product_url: e.target.value })} /></td>
               <td className="p-2 font-mono-data text-[0.6rem]" style={muted}>{priceLabel(r)}{r.auto_status && r.price_checked_at ? <div>Last refresh {dateTime(r.price_checked_at)}: {r.auto_status}</div> : null}</td>
               <td className="p-1"><Btn onClick={() => save(r)}>Save</Btn></td>

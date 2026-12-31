@@ -10,6 +10,7 @@ import SectionLabel from './SectionLabel';
 import { materialsForStep, useSupplierCatalog, priceLabel, catalogPrice, procurementRows } from '@/lib/stepMaterials';
 import { routeReagents } from '@/lib/invoice';
 import { routeSummary } from '@/lib/routeSummary';
+import { FACTOR_NAME, leadTimeText, purityText, regionText, unitPriceText, useSupplierRanking, withRanking } from '@/lib/supplierRanking';
 
 const statusStyle = (s: string) => {
   if (s === 'APPROVED') return { color: 'hsl(var(--ct-status-green))', icon: '✓' };
@@ -27,7 +28,11 @@ export interface TopRouteCardProps {
   route: SynthesisRoute;
   molecule: MoleculeData;
   currency: Currency;
+  /** Preferred supplier regions for the production location, used when suppliers are ranked by region. */
+  preferredRegions?: string[];
 }
+
+const NO_REGIONS: string[] = [];
 
 /** Fires a window event so the AI agent panel can pre-fill a prompt and stream a response. */
 function emitExplainStep(stepNumber: number, description: string, routeName: string) {
@@ -81,12 +86,16 @@ function ConditionsBlock({ c }: { c?: ReactionConditions }) {
   );
 }
 
-export default function TopRouteCard({ route, molecule, currency }: TopRouteCardProps) {
+export default function TopRouteCard({ route, molecule, currency, preferredRegions = NO_REGIONS }: TopRouteCardProps) {
   const st = statusStyle(route.status);
   const green = computeGreenMetrics(molecule, route);
   const [citations, setCitations] = useState<Citation[]>([]);
   const [citLoading, setCitLoading] = useState(true);
   const catalog = useSupplierCatalog();
+  // The same server ranking, and the same chosen factor, as the supplier ranking table further down.
+  const ranking = useSupplierRanking(
+    route.steps.flatMap(step => materialsForStep(step.conditions, catalog, step, route.steps)).map(m => ({ ref: m.key, keys: m.materialKeys })),
+    currency, preferredRegions, catalog);
 
   useEffect(() => {
     let cancelled = false;
@@ -191,6 +200,9 @@ export default function TopRouteCard({ route, molecule, currency }: TopRouteCard
                 {materialsForStep(step.conditions, catalog, step, route.steps).length > 0 && (
                   <div className="mt-2 rounded-[2px] p-2" style={{ backgroundColor: 'hsl(var(--ct-paper2))' }}>
                     <div className="font-mono-data uppercase text-[0.55rem] tracking-wider mb-1" style={{ color: 'hsl(var(--ct-muted))' }}>Where to buy</div>
+                    {ranking.status === 'ready' && (
+                      <p className="font-body text-[0.65rem] mb-1" style={{ color: 'hsl(var(--ct-muted))' }}>Suppliers ranked by {FACTOR_NAME[ranking.factor].toLowerCase()}, best first. Change the ranking in the supplier ranking table below.</p>
+                    )}
                     <ul className="space-y-2">
                       {materialsForStep(step.conditions, catalog, step, route.steps).map(m => (
                         <li key={m.name} className="text-xs font-body" style={{ color: 'hsl(var(--ct-ink))' }}>
@@ -202,8 +214,8 @@ export default function TopRouteCard({ route, molecule, currency }: TopRouteCard
                             </a>
                           ) : (
                             <ul className="mt-0.5 ml-3 space-y-0.5">
-                              {m.offers.map(o => (
-                                <li key={o.supplier + o.product_name} className="flex flex-wrap items-center gap-x-2">
+                              {withRanking(m.offers, ranking.byRef.get(m.key), ranking.factor).map(({ offer: o, record }) => (
+                                <li key={o.id} className="flex flex-wrap items-center gap-x-2">
                                   <a href={o.product_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 underline text-[0.65rem]" style={{ color: 'hsl(var(--ct-teal))' }}>
                                     {o.supplier} <ExternalLink className="w-2.5 h-2.5" />
                                   </a>
@@ -213,6 +225,11 @@ export default function TopRouteCard({ route, molecule, currency }: TopRouteCard
                                     {catalogPrice(o, currency)}
                                   </span>
                                   <span className="font-mono-data text-[0.55rem]" style={{ color: 'hsl(var(--ct-muted))' }}>{priceLabel(o)}</span>
+                                  {record && (
+                                    <span className="font-mono-data text-[0.6rem] basis-full" style={{ color: 'hsl(var(--ct-ink))' }}>
+                                      Unit price {unitPriceText(record)} · Lead time {leadTimeText(record)} · Ships from {regionText(record)} · Purity {purityText(record)}
+                                    </span>
+                                  )}
                                 </li>
                               ))}
                             </ul>

@@ -66,6 +66,8 @@ export interface ReagentInfo {
   listedAs?: string[];
   /** Supplier catalogue pack the price comes from. */
   productId?: string;
+  /** Catalogue material keys this line matched; the supplier ranking is requested for these. */
+  materialKeys?: string[];
 }
 
 export interface SynthesisRoute {

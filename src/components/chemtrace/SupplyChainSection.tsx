@@ -4,6 +4,7 @@ import { ExternalLink } from 'lucide-react';
 import { useSupplierCatalog, procurementRows } from '@/lib/stepMaterials';
 import { routeReagents } from '@/lib/invoice';
 import { formatReagentPrice, type Currency } from '@/lib/currency';
+import SupplierRanking from './SupplierRanking';
 
 const statusChip = (s: string) => {
   const map: Record<string, { bg: string; text: string; icon: string }> = {
@@ -131,6 +132,8 @@ export default function SupplyChainSection({ results, currency }: { results: Pip
       <p className="font-body italic text-[0.7rem] mt-3" style={{ color: 'hsl(var(--ct-muted))' }}>
         Supplier, country and price show the cheapest listed offer for each reagent in the Chemtraceit supplier catalogue. Each price says whether it is an estimate, staff-checked or read from the supplier, with the date it was last checked. Reagents without a catalogue entry say so and link to a supplier search. Confirm pricing, pack size, lead time and shipping restrictions on the supplier's page before ordering.
       </p>
+
+      <SupplierRanking rows={reagents} currency={currency} preferredRegions={regulatory.preferredRegions} catalog={catalog} />
     </section>
   );
 }

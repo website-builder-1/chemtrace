@@ -1,12 +1,8 @@
-export type Currency = 'GBP' | 'USD' | 'EUR';
-
-// Static reference rates relative to GBP (base). Approximate, updated 2025.
-// Real-time FX would require an API call; these are good enough for indicative pricing.
-const RATES: Record<Currency, number> = {
-  GBP: 1,
-  USD: 1.27,
-  EUR: 1.17,
-};
+// Rates and conversion live in one shared module that the server functions use too, so there is
+// only one conversion path.
+import { convertCurrency, isCurrency, type Currency } from '../../supabase/functions/_shared/currency.ts';
+export { convertCurrency, isCurrency };
+export type { Currency };
 
 const SYMBOL: Record<Currency, string> = {
   GBP: '£',
@@ -16,15 +12,6 @@ const SYMBOL: Record<Currency, string> = {
 
 export function convertFromGBP(gbp: number, to: Currency): number {
   return convertCurrency(gbp, 'GBP', to);
-}
-
-export function isCurrency(value: string): value is Currency {
-  return value === 'GBP' || value === 'USD' || value === 'EUR';
-}
-
-/** Convert from the original currency, never from a previously displayed amount. */
-export function convertCurrency(amount: number, from: Currency, to: Currency): number {
-  return +(amount / RATES[from] * RATES[to]).toFixed(2);
 }
 
 export function formatCurrency(amount: number, from: string, to: Currency): string {

@@ -459,6 +459,7 @@ export type Database = {
           email: string | null
           id: string
           must_change_password: boolean
+          supplier_ranking: string
           terms_signed_at: string | null
           terms_signed_name: string | null
           terms_version: string | null
@@ -472,6 +473,7 @@ export type Database = {
           email?: string | null
           id: string
           must_change_password?: boolean
+          supplier_ranking?: string
           terms_signed_at?: string | null
           terms_signed_name?: string | null
           terms_version?: string | null
@@ -484,6 +486,7 @@ export type Database = {
           email?: string | null
           id?: string
           must_change_password?: boolean
+          supplier_ranking?: string
           terms_signed_at?: string | null
           terms_signed_name?: string | null
           terms_version?: string | null
@@ -869,6 +872,7 @@ export type Database = {
           currency: string
           grade: string | null
           id: string
+          lead_time_days: number | null
           manual_override: boolean
           material_key: string
           pack_size: string
@@ -892,6 +896,7 @@ export type Database = {
           currency?: string
           grade?: string | null
           id?: string
+          lead_time_days?: number | null
           manual_override?: boolean
           material_key: string
           pack_size: string
@@ -914,6 +919,7 @@ export type Database = {
           currency?: string
           grade?: string | null
           id?: string
+          lead_time_days?: number | null
           manual_override?: boolean
           material_key?: string
           pack_size?: string

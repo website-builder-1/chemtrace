@@ -144,7 +144,8 @@ export function resolveMaterial(name: string, cat: CatalogProduct[], smiles?: st
 }
 
 const gbp = (o: CatalogProduct) => o.price != null && isCurrency(o.currency) ? convertCurrency(o.price, o.currency, 'GBP') : Infinity;
-export const cheapestFirst = (offers: CatalogProduct[]) => [...offers].sort((a, b) => gbp(a) - gbp(b)).slice(0, 3);
+/** Every offer, cheapest pack first. None is dropped: the supplier ranking decides the order shown to the chemist. */
+export const cheapestFirst = (offers: CatalogProduct[]) => [...offers].sort((a, b) => gbp(a) - gbp(b));
 
 export interface MaterialUse { step: number; role: string }
 
@@ -157,6 +158,8 @@ interface Row {
   listedAs?: string[];
   /** Supplier catalogue pack the price comes from. */
   productId?: string;
+  /** Catalogue material keys this line matched; the supplier ranking is requested for these. */
+  materialKeys?: string[];
 }
 
 const mergeUses = (a: MaterialUse[] = [], b: MaterialUse[] = []) => {
@@ -172,7 +175,7 @@ const mergeUses = (a: MaterialUse[] = [], b: MaterialUse[] = []) => {
  */
 export function enrichReagents<T extends Row>(list: T[], cat: CatalogProduct[], state: CatalogState, now = Date.now()): T[] {
   const ready = state === 'ready';
-  const blank = { cas: '—', country: '—', unitPrice: undefined, packSize: undefined, priceCurrency: undefined, productId: undefined };
+  const blank = { cas: '—', country: '—', unitPrice: undefined, packSize: undefined, priceCurrency: undefined, productId: undefined, materialKeys: undefined };
   const out: T[] = [], byKey = new Map<string, T>();
   for (const r of list) {
     if (isPlaceholder(r.name)) continue;
@@ -198,7 +201,8 @@ export function enrichReagents<T extends Row>(list: T[], cat: CatalogProduct[], 
         row = { ...base, cas: o.cas ?? '—', supplier: o.supplier, country: o.country || '—',
           price: o.price != null ? `${o.currency} ${o.price} / ${o.pack_size}` : `Quote on request (${o.pack_size})`,
           unitPrice: o.price ?? undefined, packSize: o.pack_size, priceCurrency: isCurrency(o.currency) ? o.currency : undefined,
-          availability: priceLabel(o, now), productUrl: o.product_url, productId: o.id };
+          availability: priceLabel(o, now), productUrl: o.product_url, productId: o.id,
+          materialKeys: [...new Set(m.offers.map(x => x.material_key))] };
       }
       byKey.set(m.key, row); out.push(row);
     }

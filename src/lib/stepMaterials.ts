@@ -7,7 +7,9 @@ import { cheapestFirst, enrichReagents, identify, isPlaceholder, resolveMaterial
 
 export { priceLabel, priceStatus } from './procurement';
 export type { CatalogProduct } from './procurement';
-export interface StepMaterial { name: string; role: string; offers: CatalogProduct[]; fallbackUrl: string; key: string }
+export interface StepMaterial { name: string; role: string; offers: CatalogProduct[]; fallbackUrl: string; key: string;
+  /** Catalogue material keys behind the offers; the supplier ranking is requested for these. */
+  materialKeys: string[] }
 
 const SELECT = 'id, material_key, aliases, product_name, smiles, cas, pack_size, price, currency, product_url, price_note, price_source, updated_at, price_checked_at, auto_status, suppliers(name, country)';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -59,13 +61,15 @@ export function catalogPrice(o: CatalogProduct, currency: Currency): string {
   return o.price != null ? formatCurrency(o.price, o.currency, currency) : 'Quote on request';
 }
 
+const keysOf = (offers: CatalogProduct[]) => [...new Set(offers.map(o => o.material_key))];
+
 /** Reactants of a step (from its reaction SMILES) that are bought in, not made in an earlier step. */
 function startingMaterials(step: RouteStep, earlierProducts: Set<string>, cat: CatalogProduct[]): StepMaterial[] {
   const lhs = step.reactionSmiles?.split('>>')[0];
   if (!lhs) return [];
   return lhs.split('.').filter(s => s && !earlierProducts.has(s)).map(smi => {
     const m = identify(smi, cat, smi);
-    return { name: m.label, key: m.key, role: 'Starting material', offers: cheapestFirst(m.offers), fallbackUrl: supplierSearchUrl(m.label) };
+    return { name: m.label, key: m.key, role: 'Starting material', offers: cheapestFirst(m.offers), fallbackUrl: supplierSearchUrl(m.label), materialKeys: keysOf(m.offers) };
   });
 }
 
@@ -86,7 +90,7 @@ export function materialsForStep(c: ReactionConditions | undefined, cat: Catalog
     split(c.catalyst).forEach(n => items.push([n, 'Catalyst']));
     if (c.solvent) items.push([c.solvent, 'Solvent']);
     items.forEach(([entry, role]) => resolveMaterial(entry, cat).forEach(m =>
-      out.push({ name: m.label, key: m.key, role, offers: cheapestFirst(m.offers), fallbackUrl: supplierSearchUrl(m.label) })));
+      out.push({ name: m.label, key: m.key, role, offers: cheapestFirst(m.offers), fallbackUrl: supplierSearchUrl(m.label), materialKeys: keysOf(m.offers) })));
   }
   const seen = new Set<string>();
   return out.filter(m => {
